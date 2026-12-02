@@ -1,0 +1,4 @@
+// Ruta sin flete asociado: se destaca para que no pase inadvertida (las rutas nuevas pueden quedar así).
+tr.sin-conduccion > td {
+  background-color: var(--bs-warning-bg-subtle, #fff3cd);
+}

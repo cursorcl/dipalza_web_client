@@ -131,6 +131,17 @@
       "badge": "",
       "badgeClass": "",
       "submenu": []
+    },
+    {
+      "path": "rutas-conduccion",
+      "title": "Rutas y fletes",
+      "iconType": "feather",
+      "icon": "truck",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
     }
   ]
 }

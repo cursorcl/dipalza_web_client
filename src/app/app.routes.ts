@@ -45,6 +45,12 @@ export const APP_ROUTE: Route[] = [
                     import('./metas/metas.component').then((m) => m.MetasComponent)
             },
             {
+                path: 'rutas-conduccion',
+                canActivate: [AdminGuard],
+                loadComponent: () =>
+                    import('./rutas-conduccion/rutas-conduccion.component').then((m) => m.RutasConduccionComponent)
+            },
+            {
                 path: 'usuarios',
                 canActivate: [AdminGuard],
                 loadChildren: () =>

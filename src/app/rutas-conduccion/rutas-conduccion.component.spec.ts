@@ -55,10 +55,10 @@ describe('RutasConduccionComponent', () => {
     expect(component.porDefecto).toBe('C1');
   });
 
-  it('los selectores muestran el código y el valor de cada conducción, no su descripción', () => {
+  it('los selectores muestran solo el código de cada conducción', () => {
     const opciones = (sel: string) => Array.from(fixture.nativeElement.querySelectorAll(`${sel} option`) as NodeListOf<HTMLOptionElement>)
       .map(o => o.textContent!.trim());
-    const esperadas = ['— sin conducción —', 'C1 – $3.500', 'C2 – $6.000'];
+    const esperadas = ['— sin conducción —', 'C1', 'C2'];
 
     expect(opciones('#conduccion-por-defecto')).toEqual(esperadas);
     expect(opciones('tbody tr:first-child select')).toEqual(esperadas);

@@ -55,10 +55,6 @@ export class RutasConduccionComponent implements OnInit {
     return valor == null ? '—' : FORMATO_CLP.format(valor);
   }
 
-  etiqueta(conduccion: Conduccion): string {
-    return `${conduccion.codigo} – ${this.formatearValor(conduccion.valor)}`;
-  }
-
   async cambiarConduccion(ruta: RutaConduccion, select: HTMLSelectElement): Promise<void> {
     const anterior = ruta.codigoConduccion;
     const nuevo = select.value || null;

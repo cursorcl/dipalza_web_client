@@ -1,3 +1,10 @@
+# [1.30.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.29.0...v1.30.0) (2026-12-02)
+
+
+### Features
+
+* quitar un producto numerado con piezas desde la gestión de numerados ([#59](https://github.com/cursorcl/dipalza_web_client/issues/59)) ([ee31bbf](https://github.com/cursorcl/dipalza_web_client/commit/ee31bbf64cb8972cdc110f6cb7e3274899363d18))
+
 # [1.29.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.28.1...v1.29.0) (2026-12-02)
 
 

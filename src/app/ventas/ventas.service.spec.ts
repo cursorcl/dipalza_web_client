@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { environment } from 'environments/environment';
 import { VentasService } from './ventas.service';
-import { FacturacionResponse, LoteFacturacionDetalle, PageResponse, LoteFacturacionResumen } from './models/model';
+import { FacturacionResponse, LoteFacturacionDetalle, PageResponse, LoteFacturacionResumen, QuitarNumeradoPreview } from './models/model';
 
 describe('VentasService -- lotes de facturación', () => {
   let service: VentasService;
@@ -63,5 +63,52 @@ describe('VentasService -- lotes de facturación', () => {
     const req = httpMock.expectOne(`${environment.apiUrl}/facturacion/lotes/7`);
     expect(req.request.method).toBe('GET');
     req.flush(detalleEsperado);
+  });
+});
+
+describe('VentasService -- quitar producto numerado', () => {
+  let service: VentasService;
+  let httpMock: HttpTestingController;
+  const base = `${environment.apiUrl}/numerados/productos-elegibles`;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [VentasService]
+    });
+    service = TestBed.inject(VentasService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  it('previewQuitarProductoNumerado() pide la vista previa del artículo', () => {
+    const preview: QuitarNumeradoPreview = {
+      codigoProducto: 'ART001', nombreProducto: 'Queso', piezas: 2, pesoTotal: 5.75, stockActual: 50,
+      ventasPendientes: []
+    };
+
+    service.previewQuitarProductoNumerado('ART001').subscribe(r => expect(r).toEqual(preview));
+
+    const req = httpMock.expectOne(`${base}/ART001/quitar-preview`);
+    expect(req.request.method).toBe('GET');
+    req.flush(preview);
+  });
+
+  it('quitarProductoElegibleNumerado() envía descontarStock en la query', () => {
+    service.quitarProductoElegibleNumerado('ART001', true).subscribe();
+
+    const req = httpMock.expectOne(r => r.url === `${base}/ART001`);
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.params.get('descontarStock')).toBe('true');
+    req.flush(null);
+  });
+
+  it('quitarProductoElegibleNumerado() con descontarStock=false lo envía explícito', () => {
+    service.quitarProductoElegibleNumerado('ART001', false).subscribe();
+
+    const req = httpMock.expectOne(r => r.url === `${base}/ART001`);
+    expect(req.request.params.get('descontarStock')).toBe('false');
+    req.flush(null);
   });
 });

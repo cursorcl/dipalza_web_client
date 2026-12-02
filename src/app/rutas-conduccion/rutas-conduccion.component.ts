@@ -56,7 +56,7 @@ export class RutasConduccionComponent implements OnInit {
   }
 
   etiqueta(conduccion: Conduccion): string {
-    return `${conduccion.descripcion} – ${this.formatearValor(conduccion.valor)}`;
+    return `${conduccion.codigo} – ${this.formatearValor(conduccion.valor)}`;
   }
 
   async cambiarConduccion(ruta: RutaConduccion, select: HTMLSelectElement): Promise<void> {

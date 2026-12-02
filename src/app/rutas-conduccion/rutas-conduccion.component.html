@@ -57,7 +57,7 @@
                                                     (change)="cambiarConduccion(ruta, sel)">
                                                 <option value="" [selected]="!ruta.codigoConduccion">— sin conducción —</option>
                                                 @for (c of conducciones; track c.codigo) {
-                                                    <option [value]="c.codigo" [selected]="c.codigo === ruta.codigoConduccion">{{ c.descripcion }}</option>
+                                                    <option [value]="c.codigo" [selected]="c.codigo === ruta.codigoConduccion">{{ etiqueta(c) }}</option>
                                                 }
                                             </select>
                                         </td>

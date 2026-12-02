@@ -55,6 +55,15 @@ describe('RutasConduccionComponent', () => {
     expect(component.porDefecto).toBe('C1');
   });
 
+  it('los selectores muestran el código y el valor de cada conducción, no su descripción', () => {
+    const opciones = (sel: string) => Array.from(fixture.nativeElement.querySelectorAll(`${sel} option`) as NodeListOf<HTMLOptionElement>)
+      .map(o => o.textContent!.trim());
+    const esperadas = ['— sin conducción —', 'C1 – $3.500', 'C2 – $6.000'];
+
+    expect(opciones('#conduccion-por-defecto')).toEqual(esperadas);
+    expect(opciones('tbody tr:first-child select')).toEqual(esperadas);
+  });
+
   it('sin ventas pendientes asigna sin pedir confirmación', async () => {
     const fire = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as any);
     servicio.contarVentasPendientes.and.returnValue(of(0));

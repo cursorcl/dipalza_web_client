@@ -1,3 +1,10 @@
+# [1.29.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.28.1...v1.29.0) (2026-12-02)
+
+
+### Features
+
+* página Rutas y fletes para asociar conducción a cada ruta ([#58](https://github.com/cursorcl/dipalza_web_client/issues/58)) ([b1b9885](https://github.com/cursorcl/dipalza_web_client/commit/b1b9885c2b7448c236d101055acefa5ca03146d3))
+
 ## [1.28.1](https://github.com/cursorcl/dipalza_web_client/compare/v1.28.0...v1.28.1) (2026-11-26)
 
 

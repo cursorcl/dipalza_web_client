@@ -1,0 +1,76 @@
+<section class="main-content">
+    <ul class="breadcrumb breadcrumb-style">
+        <li class="breadcrumb-item">
+            <h5 class="page-title m-b-0">Rutas y fletes</h5>
+        </li>
+        <li class="breadcrumb-item bcrumb-1">
+            <a routerLink="/" class="d-flex align-items-center" aria-label="Inicio">
+                <i class="fas fa-home font-20" aria-hidden="true"></i>
+            </a>
+        </li>
+    </ul>
+    <div class="section-body">
+        <div class="card">
+            <div class="card-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-6">
+                        <label for="conduccion-por-defecto" class="form-label">Conducción por defecto (rutas nuevas)</label>
+                        <select id="conduccion-por-defecto" class="form-select" #selPorDefecto
+                                [disabled]="cargando" (change)="cambiarPorDefecto(selPorDefecto)">
+                            <option value="" [selected]="!porDefecto">— sin conducción —</option>
+                            @for (c of conducciones; track c.codigo) {
+                                <option [value]="c.codigo" [selected]="c.codigo === porDefecto">{{ etiqueta(c) }}</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-auto ms-auto">
+                        <button type="button" class="btn btn-primary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
+                    </div>
+                </div>
+                <p class="text-muted small mb-3">
+                    El valor de cada conducción viene de Mastersoft y no se modifica aquí. Cambiar el flete de una ruta
+                    afecta también a sus ventas aún no facturadas.
+                </p>
+
+                @if (cargando) {
+                    <p class="text-muted">Cargando…</p>
+                } @else {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Ruta</th>
+                                    <th scope="col">Descripción</th>
+                                    <th scope="col">Conducción</th>
+                                    <th scope="col" class="text-end">Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (ruta of rutas; track ruta.codigo) {
+                                    <tr [class.sin-conduccion]="!ruta.codigoConduccion">
+                                        <td>{{ ruta.codigo }}</td>
+                                        <td>{{ ruta.descripcion }}</td>
+                                        <td>
+                                            <select class="form-select form-select-sm" #sel
+                                                    [attr.aria-label]="'Conducción de la ruta ' + ruta.codigo"
+                                                    [disabled]="guardando.has(ruta.codigo)"
+                                                    (change)="cambiarConduccion(ruta, sel)">
+                                                <option value="" [selected]="!ruta.codigoConduccion">— sin conducción —</option>
+                                                @for (c of conducciones; track c.codigo) {
+                                                    <option [value]="c.codigo" [selected]="c.codigo === ruta.codigoConduccion">{{ c.descripcion }}</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td class="text-end">{{ formatearValor(ruta.valorConduccion) }}</td>
+                                    </tr>
+                                } @empty {
+                                    <tr><td colspan="4" class="text-muted">No hay rutas.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>

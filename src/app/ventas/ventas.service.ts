@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from 'environments/environment';
-import { Numerado, NumeradoPayload, NumeradoResumen, Producto, ProductoElegibleNumerado, Venta, VentaDetalle, VentaFacturaResumen, FacturacionResponse, LoteFacturacionDetalle, LoteFacturacionResumen, PageResponse, FaltantesPorFechaDTO, HojaRutaDTO } from './models/model';
+import { Numerado, NumeradoPayload, NumeradoResumen, Producto, ProductoElegibleNumerado, QuitarNumeradoPreview, Venta, VentaDetalle, VentaFacturaResumen, FacturacionResponse, LoteFacturacionDetalle, LoteFacturacionResumen, PageResponse, FaltantesPorFechaDTO, HojaRutaDTO } from './models/model';
 import { Observable } from 'rxjs';
 import { FiltroVentas } from './models/other-models';
 
@@ -146,7 +146,12 @@ export class VentasService {
     return this.httpClient.put<void>(`${this.urlProductosElegibles}/${articulo}`, {});
   }
 
-  quitarProductoElegibleNumerado(articulo: string): Observable<void> {
-    return this.httpClient.delete<void>(`${this.urlProductosElegibles}/${articulo}`);
+  previewQuitarProductoNumerado(articulo: string): Observable<QuitarNumeradoPreview> {
+    return this.httpClient.get<QuitarNumeradoPreview>(`${this.urlProductosElegibles}/${articulo}/quitar-preview`);
+  }
+
+  quitarProductoElegibleNumerado(articulo: string, descontarStock: boolean): Observable<void> {
+    return this.httpClient.delete<void>(`${this.urlProductosElegibles}/${articulo}`,
+      { params: { descontarStock: String(descontarStock) } });
   }
 }

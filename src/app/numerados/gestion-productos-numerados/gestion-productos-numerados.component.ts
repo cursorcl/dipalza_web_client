@@ -5,7 +5,7 @@ import { NgbActiveModal, NgbTypeahead, NgbTypeaheadSelectItemEvent } from '@ng-b
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Observable, OperatorFunction, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import Swal from 'sweetalert2';
-import { Producto, ProductoElegibleNumerado } from 'app/ventas/models/model';
+import { Producto, ProductoElegibleNumerado, QuitarNumeradoPreview } from 'app/ventas/models/model';
 import { VentasService } from 'app/ventas/ventas.service';
 
 @Component({
@@ -22,6 +22,8 @@ export class GestionProductosNumeradosComponent implements OnInit {
 
   loading = false;
   agregando = false;
+  /** Código del producto que se está quitando (evita doble envío). */
+  quitando: string | null = null;
   error = '';
   reorderable = true;
   scrollBarHorizontal = window.innerWidth < 1200;
@@ -84,34 +86,105 @@ export class GestionProductosNumeradosComponent implements OnInit {
   }
 
   quitarProducto(row: ProductoElegibleNumerado): void {
-    if (row.tieneRegistrosAsociados) {
+    if (this.quitando) {
       return;
     }
+    this.error = '';
+    this.quitando = row.codigoProducto;
+    this.ventasService.previewQuitarProductoNumerado(row.codigoProducto).subscribe({
+      next: (preview) => this.confirmarQuitar(preview),
+      error: (err: HttpErrorResponse) => {
+        this.quitando = null;
+        this.error = err.status === 400 && err.error?.message ? err.error.message : 'No se pudo consultar el producto.';
+      }
+    });
+  }
+
+  private confirmarQuitar(preview: QuitarNumeradoPreview): void {
+    if (preview.ventasPendientes.length > 0) {
+      Swal.fire({
+        icon: 'info',
+        title: 'No se puede quitar',
+        html: this.htmlVentasPendientes(preview),
+        confirmButtonText: 'Entendido'
+      }).finally(() => this.quitando = null);
+      return;
+    }
+    if (preview.piezas === 0) {
+      Swal.fire({
+        title: 'Quitar producto numerado',
+        text: `¿Quitar ${preview.nombreProducto} (${preview.codigoProducto}) de la lista de productos numerados?`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sí',
+        cancelButtonText: 'No',
+        confirmButtonColor: '#d33'
+      }).then(r => r.isConfirmed ? this.ejecutarQuitar(preview.codigoProducto, false) : this.quitando = null);
+      return;
+    }
+    const peso = this.kg(preview.pesoTotal);
     Swal.fire({
       title: 'Quitar producto numerado',
-      text: `¿Quitar ${row.nombreProducto} (${row.codigoProducto}) de la lista de productos numerados?`,
+      html: `<p>${this.escapar(preview.nombreProducto)} (${this.escapar(preview.codigoProducto)}) tiene `
+        + `<b>${preview.piezas} pieza(s) disponible(s)</b> que suman <b>${peso} kg</b>. `
+        + `Stock actual: ${this.kg(preview.stockActual)} kg.</p>`
+        + '<p>Al quitarlo, esas piezas quedan dadas de baja.</p>',
       icon: 'warning',
+      showDenyButton: true,
       showCancelButton: true,
-      confirmButtonText: 'Sí',
-      cancelButtonText: 'No',
+      confirmButtonText: `Quitar y descontar ${peso} kg del stock`,
+      denyButtonText: 'Quitar sin cambiar el stock',
+      cancelButtonText: 'Cancelar',
       confirmButtonColor: '#d33'
-    }).then((result) => {
-      if (!result.isConfirmed) {
-        return;
+    }).then(r => {
+      if (r.isConfirmed) {
+        this.ejecutarQuitar(preview.codigoProducto, true);
+      } else if (r.isDenied) {
+        this.ejecutarQuitar(preview.codigoProducto, false);
+      } else {
+        this.quitando = null;
       }
-      this.error = '';
-      this.ventasService.quitarProductoElegibleNumerado(row.codigoProducto).subscribe({
-        next: () => {
-          this.cargarProductosElegibles(false);
-          this.cargarProductosDisponibles();
-        },
-        error: (err: HttpErrorResponse) => {
-          this.error = err.status === 400 && err.error?.message
-            ? err.error.message
-            : 'No se pudo quitar el producto de la lista de numerados.';
-        }
-      });
     });
+  }
+
+  private ejecutarQuitar(articulo: string, descontarStock: boolean): void {
+    this.ventasService.quitarProductoElegibleNumerado(articulo, descontarStock).subscribe({
+      next: () => {
+        this.quitando = null;
+        this.cargarProductosElegibles(false);
+        this.cargarProductosDisponibles();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.quitando = null;
+        this.error = err.status === 400 && err.error?.message
+          ? err.error.message
+          : 'No se pudo quitar el producto de la lista de numerados.';
+      }
+    });
+  }
+
+  private htmlVentasPendientes(preview: QuitarNumeradoPreview): string {
+    const items = preview.ventasPendientes.map(v =>
+      `<li>${this.escapar(v.nombreVendedor)} (${this.escapar(v.codigoVendedor)}) — Venta n° ${v.idVenta} — `
+      + `${this.fecha(v.fecha)} — ${v.estado === 'OPENED' ? 'Abierta' : 'Terminada'}</li>`).join('');
+    return `<p>Hay ${preview.ventasPendientes.length} venta(s) pendiente(s) de facturar con `
+      + `${this.escapar(preview.nombreProducto)}. Deben facturarse antes de quitarlo.</p>`
+      + `<ul class="text-start">${items}</ul>`;
+  }
+
+  private kg(valor: number): string {
+    return (valor ?? 0).toLocaleString('es-CL', { maximumFractionDigits: 3 });
+  }
+
+  /** "2026-12-01" → "01-12-2026" sin pasar por Date (evita corrimiento por zona horaria). */
+  private fecha(iso: string): string {
+    const [a, m, d] = (iso ?? '').split('-');
+    return d && m && a ? `${d}-${m}-${a}` : (iso ?? '');
+  }
+
+  private escapar(texto: string | null | undefined): string {
+    return (texto ?? '').replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
   }
 
   private cargarProductosElegibles(mostrarCarga = true): void {

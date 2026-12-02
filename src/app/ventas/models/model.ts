@@ -209,7 +209,25 @@ export interface ProductoElegibleNumerado {
     nombreProducto: string;
     stock: number;
     piezas: number;
-    tieneRegistrosAsociados: boolean;
+}
+
+/** Venta aún no facturada que impide quitar un producto de la lista de numerados. */
+export interface VentaPendienteNumerado {
+    idVenta: number;
+    fecha: string;
+    estado: 'OPENED' | 'FINISHED';
+    codigoVendedor: string;
+    nombreVendedor: string;
+}
+
+/** Lo que tiene un producto numerado al momento de quitarlo de la lista. */
+export interface QuitarNumeradoPreview {
+    codigoProducto: string;
+    nombreProducto: string;
+    piezas: number;
+    pesoTotal: number;
+    stockActual: number;
+    ventasPendientes: VentaPendienteNumerado[];
 }
 
 export interface FacturacionResponse {

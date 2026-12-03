@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of, throwError } from 'rxjs';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { HorariosService } from '../horarios.service';
@@ -19,6 +20,7 @@ describe('HorarioVendedoresComponent', () => {
   let component: HorarioVendedoresComponent;
   let servicio: jasmine.SpyObj<HorariosService>;
   let swal: jasmine.Spy;
+  let modales: jasmine.SpyObj<NgbModal>;
 
   function filas(): HorarioVendedorFila[] {
     return [
@@ -33,11 +35,15 @@ describe('HorarioVendedoresComponent', () => {
     ]);
     servicio.listarVendedores.and.returnValue(of(filas()));
     servicio.obtenerBase.and.returnValue(of(semana(2520)));
+    modales = jasmine.createSpyObj<NgbModal>('NgbModal', ['open']);
     swal = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as never);
 
     await TestBed.configureTestingModule({
       imports: [HorarioVendedoresComponent],
-      providers: [{ provide: HorariosService, useValue: servicio }]
+      providers: [
+        { provide: HorariosService, useValue: servicio },
+        { provide: NgbModal, useValue: modales }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(HorarioVendedoresComponent);
@@ -84,22 +90,42 @@ describe('HorarioVendedoresComponent', () => {
     expect(botones.every(b => b.disabled)).toBeTrue();
   });
 
-  it('vendedores_editarYGuardar_actualizaFila', () => {
-    const editada = semana(2400);
-    servicio.obtenerVendedor.and.returnValue(of(semana(2520)));
-    servicio.guardarVendedor.and.returnValue(of(editada));
+  function abrirDialogo(resultado: Promise<HorarioSemanal>): { componentInstance: Record<string, string> } {
+    const ref = { componentInstance: {} as Record<string, string>, result: resultado };
+    modales.open.and.returnValue(ref as never);
+    return ref;
+  }
+
+  it('editar_abreDialogoConDatosDelVendedor', () => {
+    const ref = abrirDialogo(new Promise<HorarioSemanal>(() => undefined));
+
+    component.editar(component.vendedores[0]);
+
+    expect(modales.open).toHaveBeenCalledTimes(1);
+    expect(modales.open.calls.first().args[1]).toEqual(jasmine.objectContaining({ size: 'lg', backdrop: 'static', keyboard: false }));
+    expect(ref.componentInstance).toEqual({ codigo: '01', tipo: 'V', nombre: 'Ana' });
+  });
+
+  it('dialogoCerradoConResultado_actualizaFila', async () => {
+    abrirDialogo(Promise.resolve(semana(2400)));
     const fila = component.vendedores[0];
 
     component.editar(fila);
-    expect(servicio.obtenerVendedor).toHaveBeenCalledWith('01', 'V');
-    expect(component.editando).toBe(fila);
+    await fixture.whenStable();
 
-    const enviado = semana(2400);
-    component.guardar(enviado);
-
-    expect(servicio.guardarVendedor).toHaveBeenCalledWith('01', 'V', enviado);
     expect(fila.usaBase).toBeFalse();
     expect(fila.minutosSemana).toBe(2400);
+  });
+
+  it('dialogoDescartado_noCambiaFila', async () => {
+    abrirDialogo(Promise.reject('cancelado'));
+    const fila = component.vendedores[0];
+
+    component.editar(fila);
+    await fixture.whenStable();
+
+    expect(fila.usaBase).toBeTrue();
+    expect(fila.minutosSemana).toBe(2520);
   });
 
   it('volverABase_confirmado_recargaFila', async () => {
@@ -122,55 +148,6 @@ describe('HorarioVendedoresComponent', () => {
 
     expect(servicio.volverABase).not.toHaveBeenCalled();
     expect(component.vendedores[1].usaBase).toBeFalse();
-  });
-
-  it('editarAyLuegoB_respuestaDeANoPisaB', () => {
-    const putA = new Subject<HorarioSemanal>();
-    servicio.obtenerVendedor.and.returnValue(of(semana(2520)));
-    servicio.guardarVendedor.and.returnValue(putA);
-    const [a, b] = component.vendedores;
-    component.editar(a);
-    component.guardar(semana(2400));
-
-    const diasB = semana(1000).dias;
-    servicio.obtenerVendedor.and.returnValue(of({ dias: diasB, minutosSemana: 1000 }));
-    component.editar(b);
-    putA.next(semana(2400));
-    putA.complete();
-
-    expect(a.usaBase).toBeFalse();
-    expect(a.minutosSemana).toBe(2400);
-    expect(component.editando).toBe(b);
-    expect(component.diasEditando).toBe(diasB);
-  });
-
-  it('editarRapidoAyB_ganaElUltimoClic', () => {
-    const respA = new Subject<HorarioSemanal>();
-    const respB = new Subject<HorarioSemanal>();
-    const [a, b] = component.vendedores;
-    servicio.obtenerVendedor.and.callFake((codigo: string) => (codigo === '01' ? respA : respB));
-    component.editar(a);
-    component.editar(b);
-    const diasB = semana(1000).dias;
-    respB.next({ dias: diasB, minutosSemana: 1000 });
-    respA.next(semana(2520));
-
-    expect(component.editando).toBe(b);
-    expect(component.diasEditando).toBe(diasB);
-  });
-
-  it('volverABase_cancelaCargaDeEdicionPendiente', async () => {
-    const resp = new Subject<HorarioSemanal>();
-    servicio.obtenerVendedor.and.returnValue(resp);
-    servicio.volverABase.and.returnValue(of(undefined));
-    const fila = component.vendedores[1];
-    component.editar(fila);
-
-    await component.volverABase(fila);
-    resp.next(semana(2400));
-
-    expect(component.editando).toBeNull();
-    expect(component.diasEditando).toEqual([]);
   });
 
   it('volverABase_deleteOkBaseFalla_filaQuedaEnBase', async () => {

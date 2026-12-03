@@ -1,18 +1,19 @@
 import { Component, HostListener, OnInit, ViewChild, inject } from '@angular/core';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
-import { Subscription, firstValueFrom } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
 
-import { mensajeError, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
+import { mensajeError, mostrarErrorToast } from '../../usuarios/toast.util';
 import { LIMITE_SEMANAL_MINUTOS, formatearMinutos } from '../formato-horarios';
 import { HorariosService } from '../horarios.service';
-import { DiaHorario, HorarioSemanal, HorarioVendedorFila } from '../models/horarios.models';
-import { SemanaEditorComponent } from '../semana-editor/semana-editor.component';
+import { HorarioSemanal, HorarioVendedorFila } from '../models/horarios.models';
+import { HorarioVendedorDialogoComponent } from '../horario-vendedor-dialogo/horario-vendedor-dialogo.component';
 
 /** Lista los vendedores con su horario efectivo y permite editar el horario propio o volver al base. */
 @Component({
   selector: 'app-horario-vendedores',
-  imports: [NgxDatatableModule, SemanaEditorComponent],
+  imports: [NgxDatatableModule],
   templateUrl: './horario-vendedores.component.html'
 })
 export class HorarioVendedoresComponent implements OnInit {
@@ -24,13 +25,11 @@ export class HorarioVendedoresComponent implements OnInit {
   scrollBarHorizontal = window.innerWidth < 1200;
   @ViewChild('table') table?: DatatableComponent;
   cargando = true;
-  editando: HorarioVendedorFila | null = null;
-  /** Referencia estable para el editor: solo se reasigna al cargar o tras guardar. */
-  diasEditando: DiaHorario[] = [];
+  /** Verdadero mientras una operación (volver al base) está en curso. */
   guardando = false;
 
   private servicio = inject(HorariosService);
-  private cargaEdicion?: Subscription;
+  private modalService = inject(NgbModal);
 
   ngOnInit(): void {
     this.servicio.listarVendedores().subscribe({
@@ -76,45 +75,22 @@ export class HorarioVendedoresComponent implements OnInit {
   }
 
   editar(fila: HorarioVendedorFila): void {
-    // Solo cuenta el último vendedor pedido: se cancela la carga anterior.
-    this.cargaEdicion?.unsubscribe();
-    this.cargaEdicion = this.servicio.obtenerVendedor(fila.codigo, fila.tipo).subscribe({
-      next: horario => {
-        this.editando = fila;
-        this.diasEditando = horario.dias;
-      },
-      error: err => mostrarErrorToast(mensajeError(err, `No se pudo cargar el horario de ${fila.nombre}`))
+    const modalRef = this.modalService.open(HorarioVendedorDialogoComponent, {
+      size: 'lg',
+      backdrop: 'static',
+      keyboard: false
     });
-  }
-
-  cancelarEdicion(): void {
-    this.cargaEdicion?.unsubscribe();
-    this.editando = null;
-    this.diasEditando = [];
-  }
-
-  guardar(horario: HorarioSemanal): void {
-    const fila = this.editando;
-    if (!fila) {
-      return;
-    }
-    this.guardando = true;
-    this.servicio.guardarVendedor(fila.codigo, fila.tipo, horario).subscribe({
-      next: respuesta => {
+    modalRef.componentInstance.codigo = fila.codigo;
+    modalRef.componentInstance.tipo = fila.tipo;
+    modalRef.componentInstance.nombre = fila.nombre;
+    modalRef.result.then(
+      (respuesta: HorarioSemanal) => {
         fila.usaBase = false;
         fila.minutosSemana = respuesta.minutosSemana;
-        if (this.editando === fila) {
-          this.diasEditando = respuesta.dias;
-        }
         this.aplicarFiltro();
-        this.guardando = false;
-        mostrarExitoToast(`Horario de ${fila.nombre} guardado`);
       },
-      error: err => {
-        this.guardando = false;
-        mostrarErrorToast(mensajeError(err, `No se pudo guardar el horario de ${fila.nombre}`));
-      }
-    });
+      () => { /* descartado: sin cambios */ }
+    );
   }
 
   async volverABase(fila: HorarioVendedorFila): Promise<void> {
@@ -128,19 +104,16 @@ export class HorarioVendedoresComponent implements OnInit {
     if (!resultado.isConfirmed) {
       return;
     }
-    // Una carga de edición pendiente no debe reabrir el editor tras borrar el horario propio.
-    this.cargaEdicion?.unsubscribe();
+    this.guardando = true;
     try {
       await firstValueFrom(this.servicio.volverABase(fila.codigo, fila.tipo));
     } catch (err) {
+      this.guardando = false;
       mostrarErrorToast(mensajeError(err, `No se pudo volver al horario base de ${fila.nombre}`));
       return;
     }
     fila.usaBase = true;
     this.aplicarFiltro();
-    if (this.editando === fila) {
-      this.cancelarEdicion();
-    }
     try {
       const base = await firstValueFrom(this.servicio.obtenerBase());
       fila.minutosSemana = base.minutosSemana;
@@ -148,6 +121,8 @@ export class HorarioVendedoresComponent implements OnInit {
     } catch {
       // El borrado ya se hizo: se recarga la lista para no mostrar un total desactualizado.
       this.recargarLista();
+    } finally {
+      this.guardando = false;
     }
   }
 
@@ -156,10 +131,6 @@ export class HorarioVendedoresComponent implements OnInit {
       next: filas => {
         this.vendedores = filas;
         this.aplicarFiltro();
-        if (this.editando) {
-          const e = this.editando;
-          this.editando = filas.find(f => f.codigo === e.codigo && f.tipo === e.tipo) ?? null;
-        }
       },
       error: () => mostrarErrorToast('El horario volvió al base, pero no se pudo actualizar la lista')
     });

@@ -1,0 +1,18 @@
+<div class="modal-header">
+  <h5 class="modal-title">Horario de {{ nombre }}</h5>
+  <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="guardando" (click)="cancelar()"></button>
+</div>
+
+<div class="modal-body">
+  @if (cargando) {
+    <p class="text-muted mb-0" role="status">Cargando horario…</p>
+  } @else if (errorCarga) {
+    <div class="alert alert-danger mb-0" role="alert">{{ errorCarga }}</div>
+  } @else {
+    <app-semana-editor [dias]="dias" [guardando]="guardando" (guardar)="guardar($event)"></app-semana-editor>
+  }
+</div>
+
+<div class="modal-footer">
+  <button type="button" class="btn btn-outline-secondary" [disabled]="guardando" (click)="cancelar()">Cancelar</button>
+</div>

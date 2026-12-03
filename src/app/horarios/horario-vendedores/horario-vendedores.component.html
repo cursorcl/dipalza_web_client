@@ -57,15 +57,3 @@
     </ng-template>
   </ngx-datatable-column>
 </ngx-datatable>
-
-@if (editando; as fila) {
-  <div class="card mt-3">
-    <div class="card-body">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="mb-0">Horario de {{ fila.nombre }}</h6>
-        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelarEdicion()">Cerrar</button>
-      </div>
-      <app-semana-editor [dias]="diasEditando" [guardando]="guardando" (guardar)="guardar($event)"></app-semana-editor>
-    </div>
-  </div>
-}

@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 
 import { HorariosService } from '../horarios.service';
 import { HorarioEspecial, HorarioVendedorFila } from '../models/horarios.models';
+import { esperarTabla, escribirBusqueda } from '../tabla-testing.spec';
 import { EspecialesComponent } from './especiales.component';
 
 describe('EspecialesComponent', () => {
@@ -52,18 +53,39 @@ describe('EspecialesComponent', () => {
 
   afterEach(() => jasmine.clock().uninstall());
 
-  it('lista_rangoPorDefecto30Dias', () => {
+  it('lista_rangoPorDefecto30Dias', async () => {
     crear();
     const hoy = new Date();
     const mas30 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 30);
     expect(servicio.listarEspeciales).toHaveBeenCalledOnceWith(fechaLocal(hoy), fechaLocal(mas30), undefined, undefined);
-    const filas = fixture.nativeElement.querySelectorAll('tbody tr');
+    await esperarTabla(fixture);
+    const filas = fixture.nativeElement.querySelectorAll('datatable-body-row');
     expect(filas.length).toBe(2);
     expect(filas[0].textContent).toContain('10-12-2026');
     expect(filas[0].textContent).toContain('Ana Pérez');
     expect(filas[0].textContent).toContain('09:00–14:00');
     expect(filas[0].textContent).toContain('Trámite');
     expect(filas[1].textContent).toContain('No trabaja');
+  });
+
+  it('filtro_buscar_reduceFilas', () => {
+    crear();
+    expect(component.rows.length).toBe(2);
+    escribirBusqueda(fixture, '#buscarEspeciales', 'trám');
+    expect(component.rows.length).toBe(1);
+    expect(component.rows[0].motivo).toBe('Trámite');
+    escribirBusqueda(fixture, '#buscarEspeciales', 'ana');
+    expect(component.rows.length).toBe(1);
+    escribirBusqueda(fixture, '#buscarEspeciales', 'zzz');
+    expect(component.rows.length).toBe(0);
+    expect(component.especiales.length).toBe(2);
+  });
+
+  it('filtro_reiniciaPagina', () => {
+    crear();
+    component.table!.offset = 3;
+    escribirBusqueda(fixture, '#buscarEspeciales', 'ana');
+    expect(component.table!.offset).toBe(0);
   });
 
   it('rangoPorDefecto_usaFechaLocalNoUtc', () => {

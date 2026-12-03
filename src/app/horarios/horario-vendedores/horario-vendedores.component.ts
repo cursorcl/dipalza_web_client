@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, ViewChild, inject } from '@angular/core';
+import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subscription, firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
 
@@ -11,11 +12,17 @@ import { SemanaEditorComponent } from '../semana-editor/semana-editor.component'
 /** Lista los vendedores con su horario efectivo y permite editar el horario propio o volver al base. */
 @Component({
   selector: 'app-horario-vendedores',
-  imports: [SemanaEditorComponent],
+  imports: [NgxDatatableModule, SemanaEditorComponent],
   templateUrl: './horario-vendedores.component.html'
 })
 export class HorarioVendedoresComponent implements OnInit {
+  /** Lista completa (fuente del filtro); `rows` es lo que muestra la tabla. */
   vendedores: HorarioVendedorFila[] = [];
+  rows: HorarioVendedorFila[] = [];
+  filtro = '';
+  reorderable = true;
+  scrollBarHorizontal = window.innerWidth < 1200;
+  @ViewChild('table') table?: DatatableComponent;
   cargando = true;
   editando: HorarioVendedorFila | null = null;
   /** Referencia estable para el editor: solo se reasigna al cargar o tras guardar. */
@@ -29,6 +36,7 @@ export class HorarioVendedoresComponent implements OnInit {
     this.servicio.listarVendedores().subscribe({
       next: filas => {
         this.vendedores = filas;
+        this.aplicarFiltro();
         this.cargando = false;
       },
       error: err => {
@@ -36,6 +44,27 @@ export class HorarioVendedoresComponent implements OnInit {
         mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los vendedores'));
       }
     });
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.scrollBarHorizontal = window.innerWidth < 1200;
+    this.table?.recalculate();
+    this.table?.recalculateColumns();
+  }
+
+  updateFilter(event: Event): void {
+    this.filtro = (event.target as HTMLInputElement).value.toLowerCase().trim();
+    this.aplicarFiltro();
+    if (this.table) {
+      this.table.offset = 0;
+    }
+  }
+
+  /** Filtra por nombre o código y entrega a la tabla una referencia nueva (las filas se mutan al guardar). */
+  private aplicarFiltro(): void {
+    const v = this.filtro;
+    this.rows = this.vendedores.filter(f => !v || f.nombre.toLowerCase().includes(v) || f.codigo.toLowerCase().includes(v));
   }
 
   texto(minutos: number): string {
@@ -77,6 +106,7 @@ export class HorarioVendedoresComponent implements OnInit {
         if (this.editando === fila) {
           this.diasEditando = respuesta.dias;
         }
+        this.aplicarFiltro();
         this.guardando = false;
         mostrarExitoToast(`Horario de ${fila.nombre} guardado`);
       },
@@ -107,12 +137,14 @@ export class HorarioVendedoresComponent implements OnInit {
       return;
     }
     fila.usaBase = true;
+    this.aplicarFiltro();
     if (this.editando === fila) {
       this.cancelarEdicion();
     }
     try {
       const base = await firstValueFrom(this.servicio.obtenerBase());
       fila.minutosSemana = base.minutosSemana;
+      this.aplicarFiltro();
     } catch {
       // El borrado ya se hizo: se recarga la lista para no mostrar un total desactualizado.
       this.recargarLista();
@@ -123,6 +155,7 @@ export class HorarioVendedoresComponent implements OnInit {
     this.servicio.listarVendedores().subscribe({
       next: filas => {
         this.vendedores = filas;
+        this.aplicarFiltro();
         if (this.editando) {
           const e = this.editando;
           this.editando = filas.find(f => f.codigo === e.codigo && f.tipo === e.tipo) ?? null;

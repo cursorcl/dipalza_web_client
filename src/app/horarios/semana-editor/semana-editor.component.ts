@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import {
   HORARIO_BASE_ENTRADA,
   HORARIO_BASE_SALIDA,
@@ -14,7 +15,7 @@ import { DiaHorario, HorarioSemanal } from '../models/horarios.models';
 @Component({
   selector: 'app-semana-editor',
   standalone: true,
-  imports: [],
+  imports: [NgxDatatableModule],
   templateUrl: './semana-editor.component.html',
   styleUrl: './semana-editor.component.scss'
 })
@@ -66,11 +67,18 @@ export class SemanaEditorComponent {
       dia.entrada = HORARIO_BASE_ENTRADA;
       dia.salida = HORARIO_BASE_SALIDA;
     }
+    this.refrescarTabla();
   }
 
   /** Un input time vacío entrega "": se trata como null. */
   cambiarHora(i: number, campo: 'entrada' | 'salida', valor: string): void {
     this.filas[i][campo] = valor ? valor : null;
+    this.refrescarTabla();
+  }
+
+  /** La tabla solo repinta ante una referencia nueva de `rows`; las filas son las mismas. */
+  private refrescarTabla(): void {
+    this.filas = [...this.filas];
   }
 
   paraGuardar(): HorarioSemanal {

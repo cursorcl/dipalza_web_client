@@ -1,67 +1,65 @@
-<div class="table-responsive">
-  <table class="table align-middle semana-editor">
-    <thead>
-      <tr>
-        <th>Día</th>
-        <th class="text-center">Trabaja</th>
-        <th>Entrada</th>
-        <th>Salida</th>
-        <th class="text-end">Horas del día</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (d of filas; track d.diaSemana; let i = $index) {
-        <tr [class.table-danger]="!esValido(d)">
-          <td>{{ nombreDia(d) }}</td>
-          <td class="text-center">
-            <input
-              type="checkbox"
-              class="form-check-input"
-              [attr.aria-label]="'Trabaja el ' + nombreDia(d)"
-              [checked]="d.trabaja"
-              (change)="cambiarTrabaja(i, $any($event.target).checked)" />
-          </td>
-          <td>
-            <input
-              type="time"
-              class="form-control form-control-sm"
-              [attr.aria-label]="'Entrada ' + nombreDia(d)"
-              [value]="d.entrada ?? ''"
-              [disabled]="!d.trabaja"
-              (change)="cambiarHora(i, 'entrada', $any($event.target).value)" />
-          </td>
-          <td>
-            <input
-              type="time"
-              class="form-control form-control-sm"
-              [attr.aria-label]="'Salida ' + nombreDia(d)"
-              [value]="d.salida ?? ''"
-              [disabled]="!d.trabaja"
-              (change)="cambiarHora(i, 'salida', $any($event.target).value)" />
-          </td>
-          <td class="text-end">{{ texto(minutos(d)) }}</td>
-        </tr>
-        @if (!esValido(d)) {
-          <tr class="fila-error">
-            <td colspan="5" class="text-danger small">{{ mensajeInvalido }}</td>
-          </tr>
+<ngx-datatable class="material semana-editor" [rows]="filas" columnMode="force" [headerHeight]="50"
+  [footerHeight]="0" rowHeight="auto" [reorderable]="false" [messages]="{ emptyMessage: 'Sin días.' }">
+  <ngx-datatable-column name="Día" [sortable]="false" [draggable]="false" headerClass="align-center-header">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      <div>
+        {{ nombreDia(row) }}
+        @if (!esValido(row)) {
+          <div class="text-danger small">{{ mensajeInvalido }}</div>
         }
-      }
-    </tbody>
-    <tfoot>
-      <tr>
-        <th colspan="4" class="text-end">Total semanal</th>
-        <th class="text-end">{{ texto(totalMinutos()) }}</th>
-      </tr>
-      @if (superaLimite()) {
-        <tr>
-          <td colspan="5" class="text-end text-warning">Supera las 42 horas semanales.</td>
-        </tr>
-      }
-    </tfoot>
-  </table>
+      </div>
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Trabaja" [sortable]="false" [draggable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" let-rowIndex="rowIndex" ngx-datatable-cell-template>
+      <input
+        type="checkbox"
+        class="form-check-input"
+        [attr.aria-label]="'Trabaja el ' + nombreDia(row)"
+        [checked]="row.trabaja"
+        (change)="cambiarTrabaja(rowIndex, $any($event.target).checked)" />
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Entrada" [sortable]="false" [draggable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" let-rowIndex="rowIndex" ngx-datatable-cell-template>
+      <input
+        type="time"
+        class="form-control form-control-sm"
+        [attr.aria-label]="'Entrada ' + nombreDia(row)"
+        [value]="row.entrada ?? ''"
+        [disabled]="!row.trabaja"
+        (change)="cambiarHora(rowIndex, 'entrada', $any($event.target).value)" />
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Salida" [sortable]="false" [draggable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" let-rowIndex="rowIndex" ngx-datatable-cell-template>
+      <input
+        type="time"
+        class="form-control form-control-sm"
+        [attr.aria-label]="'Salida ' + nombreDia(row)"
+        [value]="row.salida ?? ''"
+        [disabled]="!row.trabaja"
+        (change)="cambiarHora(rowIndex, 'salida', $any($event.target).value)" />
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Horas del día" [sortable]="false" [draggable]="false"
+    headerClass="align-center-header" cellClass="align-right-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ texto(minutos(row)) }}
+    </ng-template>
+  </ngx-datatable-column>
+</ngx-datatable>
+
+<div class="d-flex justify-content-end align-items-center gap-3 mt-2">
+  <strong>Total semanal: {{ texto(totalMinutos()) }}</strong>
+  @if (superaLimite()) {
+    <span class="text-warning">Supera las 42 horas semanales.</span>
+  }
 </div>
-<div class="text-end">
+<div class="text-end mt-2">
   <button
     type="button"
     class="btn btn-primary btn-guardar"

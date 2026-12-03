@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 
 import { HorariosService } from '../horarios.service';
 import { HorarioSemanal, HorarioVendedorFila } from '../models/horarios.models';
+import { esperarTabla, escribirBusqueda } from '../tabla-testing.spec';
 import { HorarioVendedoresComponent } from './horario-vendedores.component';
 
 function semana(minutos: number): HorarioSemanal {
@@ -44,16 +45,43 @@ describe('HorarioVendedoresComponent', () => {
     fixture.detectChanges();
   });
 
-  it('vendedores_listaConTotales', () => {
-    const filasDom = fixture.nativeElement.querySelectorAll('tbody tr');
+  it('vendedores_listaConTotales', async () => {
+    await esperarTabla(fixture);
+    const filasDom = fixture.nativeElement.querySelectorAll('datatable-body-row');
     expect(filasDom.length).toBe(2);
     expect(filasDom[0].textContent).toContain('Ana');
-    expect(filasDom[0].textContent).toContain('Usa horario base');
+    expect(filasDom[0].textContent).toContain('Horario base');
     expect(filasDom[0].textContent).toContain('42 h 00 min');
     expect(filasDom[1].textContent).toContain('Horario propio');
     expect(filasDom[1].textContent).toContain('50 h 00 min');
     expect(filasDom[1].textContent).toContain('Supera las 42 horas');
     expect(filasDom[0].textContent).not.toContain('Supera las 42 horas');
+  });
+
+  it('filtro_buscar_reduceFilas', () => {
+    expect(component.rows.length).toBe(2);
+    escribirBusqueda(fixture, '#buscarVendedores', 'bet');
+    expect(component.rows.length).toBe(1);
+    expect(component.rows[0].nombre).toBe('Beto');
+    escribirBusqueda(fixture, '#buscarVendedores', '01');
+    expect(component.rows.length).toBe(1);
+    expect(component.rows[0].nombre).toBe('Ana');
+    expect(component.vendedores.length).toBe(2);
+  });
+
+  it('filtro_reiniciaPagina', () => {
+    component.table!.offset = 3;
+    escribirBusqueda(fixture, '#buscarVendedores', 'ana');
+    expect(component.table!.offset).toBe(0);
+  });
+
+  it('guardando_deshabilitaAcciones', async () => {
+    component.guardando = true;
+    fixture.detectChanges();
+    await esperarTabla(fixture);
+    const botones: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('datatable-body-row button'));
+    expect(botones.length).toBe(3);
+    expect(botones.every(b => b.disabled)).toBeTrue();
   });
 
   it('vendedores_editarYGuardar_actualizaFila', () => {

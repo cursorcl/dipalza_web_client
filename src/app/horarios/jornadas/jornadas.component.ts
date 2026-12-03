@@ -1,5 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subscription } from 'rxjs';
 
 import { mensajeError, mostrarErrorToast } from '../../usuarios/toast.util';
@@ -25,7 +26,7 @@ function diasDeFecha(iso: string): number | null {
 /** Jornadas registradas por vendedor y día, frente a lo programado. */
 @Component({
   selector: 'app-jornadas',
-  imports: [FormsModule],
+  imports: [FormsModule, NgxDatatableModule],
   templateUrl: './jornadas.component.html'
 })
 export class JornadasComponent implements OnInit {
@@ -35,7 +36,13 @@ export class JornadasComponent implements OnInit {
   readonly textoOrigen = textoOrigen;
 
   vendedores: HorarioVendedorFila[] = [];
+  /** Lista completa del rango (fuente del filtro); `rows` es lo que muestra la tabla. */
   jornadas: JornadaFila[] = [];
+  rows: JornadaFila[] = [];
+  filtro = '';
+  reorderable = true;
+  scrollBarHorizontal = window.innerWidth < 1200;
+  @ViewChild('table') table?: DatatableComponent;
   cargando = false;
 
   desde = '';
@@ -58,6 +65,26 @@ export class JornadasComponent implements OnInit {
       error: err => mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los vendedores'))
     });
     this.cargar();
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.scrollBarHorizontal = window.innerWidth < 1200;
+    this.table?.recalculate();
+    this.table?.recalculateColumns();
+  }
+
+  updateFilter(event: Event): void {
+    this.filtro = (event.target as HTMLInputElement).value.toLowerCase().trim();
+    this.aplicarFiltro();
+    if (this.table) {
+      this.table.offset = 0;
+    }
+  }
+
+  private aplicarFiltro(): void {
+    const v = this.filtro;
+    this.rows = this.jornadas.filter(f => !v || f.nombre.toLowerCase().includes(v));
   }
 
   /** 1..62 días inclusive y desde ≤ hasta. */
@@ -106,6 +133,7 @@ export class JornadasComponent implements OnInit {
     this.cargaActual?.unsubscribe();
     if (!this.rangoValido) {
       this.jornadas = [];
+      this.aplicarFiltro();
       this.cargando = false;
       return;
     }
@@ -114,10 +142,12 @@ export class JornadasComponent implements OnInit {
     this.cargaActual = this.servicio.listarJornadas(this.desde, this.hasta, v?.codigo, v?.tipo).subscribe({
       next: filas => {
         this.jornadas = filas;
+        this.aplicarFiltro();
         this.cargando = false;
       },
       error: err => {
         this.jornadas = [];
+        this.aplicarFiltro();
         this.cargando = false;
         mostrarErrorToast(mensajeError(err, 'No se pudieron cargar las jornadas'));
       }

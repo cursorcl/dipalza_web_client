@@ -3,6 +3,7 @@ import { Subject, of, throwError } from 'rxjs';
 
 import { HorariosService } from '../horarios.service';
 import { HorarioVendedorFila, JornadaFila } from '../models/horarios.models';
+import { esperarTabla, escribirBusqueda } from '../tabla-testing.spec';
 import { JornadasComponent } from './jornadas.component';
 
 describe('JornadasComponent', () => {
@@ -114,24 +115,26 @@ describe('JornadasComponent', () => {
     expect(component.estadoJornada(fila())).toBe('COMPLETA');
   });
 
-  it('fila_sinTermino_muestraGuionEnHorasReales', () => {
+  it('fila_sinTermino_muestraGuionEnHorasReales', async () => {
     servicio.listarJornadas.and.returnValue(of([fila({ termino: null, origenTermino: null, minutosReales: null })]));
     crear();
-    const celdas = fixture.nativeElement.querySelectorAll('tbody tr:first-child td');
+    await esperarTabla(fixture);
+    const celdas = fixture.nativeElement.querySelectorAll('datatable-body-row:first-child datatable-body-cell');
     expect(celdas[7].textContent.trim()).toBe('—');
     expect(celdas[7].querySelector('.text-danger')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('En curso / sin término');
   });
 
-  it('diferenciaMayorA30_marcaDanger', () => {
+  it('diferenciaMayorA30_marcaDanger', async () => {
     servicio.listarJornadas.and.returnValue(of([
       fila({ minutosProgramados: 480, minutosReales: 440 }),
       fila({ fecha: '2026-12-02', minutosProgramados: 480, minutosReales: 450 })
     ]));
     crear();
-    const filas = fixture.nativeElement.querySelectorAll('tbody tr');
-    expect(filas[0].querySelectorAll('td')[7].querySelector('.text-danger')).not.toBeNull();
-    expect(filas[1].querySelectorAll('td')[7].querySelector('.text-danger')).toBeNull();
+    await esperarTabla(fixture);
+    const filas = fixture.nativeElement.querySelectorAll('datatable-body-row');
+    expect(filas[0].querySelectorAll('datatable-body-cell')[7].querySelector('.text-danger')).not.toBeNull();
+    expect(filas[1].querySelectorAll('datatable-body-cell')[7].querySelector('.text-danger')).toBeNull();
   });
 
   it('rangoInvalido_vaciaJornadas', () => {
@@ -149,11 +152,29 @@ describe('JornadasComponent', () => {
     expect(component.jornadas).toEqual([]);
   });
 
-  it('eventoSinSenal_muestraIcono', () => {
+  it('eventoSinSenal_muestraIcono', async () => {
     servicio.listarJornadas.and.returnValue(of([fila({ algunEventoSinSenal: true })]));
     crear();
+    await esperarTabla(fixture);
     expect(fixture.nativeElement.querySelector('[title="Algún registro llegó sin señal y se envió después"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.visually-hidden')?.textContent)
       .toContain('Algún registro llegó sin señal y se envió después');
+  });
+
+  it('filtro_buscar_reduceFilas', () => {
+    servicio.listarJornadas.and.returnValue(of([fila(), fila({ nombre: 'Beto Soto', codigo: '002' })]));
+    crear();
+    expect(component.rows.length).toBe(2);
+    escribirBusqueda(fixture, '#buscarJornadas', 'beto');
+    expect(component.rows.length).toBe(1);
+    expect(component.rows[0].nombre).toBe('Beto Soto');
+    expect(component.jornadas.length).toBe(2);
+  });
+
+  it('filtro_reiniciaPagina', () => {
+    crear();
+    component.table!.offset = 3;
+    escribirBusqueda(fixture, '#buscarJornadas', 'ana');
+    expect(component.table!.offset).toBe(0);
   });
 });

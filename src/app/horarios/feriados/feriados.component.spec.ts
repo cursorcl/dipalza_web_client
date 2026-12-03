@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 
 import { HorariosService } from '../horarios.service';
 import { Feriado } from '../models/horarios.models';
+import { esperarTabla, escribirBusqueda } from '../tabla-testing.spec';
 import { FeriadosComponent } from './feriados.component';
 
 describe('FeriadosComponent', () => {
@@ -41,14 +42,30 @@ describe('FeriadosComponent', () => {
     return swal.calls.mostRecent().args[0] as { icon?: string; title?: string };
   }
 
-  it('lista_delAnioSeleccionado', () => {
+  it('lista_delAnioSeleccionado', async () => {
     expect(servicio.listarFeriados).toHaveBeenCalledWith(anioActual);
-    const filas = fixture.nativeElement.querySelectorAll('tbody tr');
+    await esperarTabla(fixture);
+    const filas = fixture.nativeElement.querySelectorAll('datatable-body-row');
     expect(filas.length).toBe(2);
     expect(filas[0].textContent).toContain(`25-12-${anioActual}`);
     expect(filas[0].textContent).toContain('Navidad');
     expect(filas[0].textContent).toContain('Importado');
     expect(filas[1].textContent).toContain('Manual');
+  });
+
+  it('filtro_buscar_reduceFilas', () => {
+    escribirBusqueda(fixture, '#buscarFeriados', 'navi');
+    expect(component.rows.length).toBe(1);
+    expect(component.rows[0].descripcion).toBe('Navidad');
+    expect(component.feriados.length).toBe(2);
+    escribirBusqueda(fixture, '#buscarFeriados', '');
+    expect(component.rows.length).toBe(2);
+  });
+
+  it('filtro_reiniciaPagina', () => {
+    component.table!.offset = 3;
+    escribirBusqueda(fixture, '#buscarFeriados', 'navi');
+    expect(component.table!.offset).toBe(0);
   });
 
   it('cambiarAnio_recarga', () => {

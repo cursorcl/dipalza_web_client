@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { DiaHorario, HorarioSemanal } from '../models/horarios.models';
+import { esperarTabla } from '../tabla-testing.spec';
 import { SemanaEditorComponent } from './semana-editor.component';
 
 function semanaBase(): DiaHorario[] {
@@ -42,9 +43,10 @@ describe('SemanaEditorComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Supera las 42 horas semanales.');
   });
 
-  it('invalido_deshabilitaGuardar', () => {
-    component.filas[0].salida = '09:30';
+  it('invalido_deshabilitaGuardar', async () => {
+    component.cambiarHora(0, 'salida', '09:30');
     fixture.detectChanges();
+    await esperarTabla(fixture);
     expect(component.hayInvalidos()).toBeTrue();
     expect(fixture.nativeElement.textContent)
       .toContain('La hora de salida debe ser al menos 1 hora posterior a la de entrada.');
@@ -73,6 +75,14 @@ describe('SemanaEditorComponent', () => {
     expect(component.filas[5].trabaja).toBeTrue();
     expect(component.filas[5].entrada).toBe('09:00');
     expect(component.filas[5].salida).toBe('18:24');
+  });
+
+  it('tabla_siete_filas_conControles', async () => {
+    await esperarTabla(fixture);
+    expect(fixture.nativeElement.querySelectorAll('datatable-body-row').length).toBe(7);
+    expect(fixture.nativeElement.querySelector('input[aria-label="Trabaja el Lunes"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('input[aria-label="Entrada Lunes"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('datatable-footer')).toBeNull();
   });
 
   it('noMutaInput', () => {

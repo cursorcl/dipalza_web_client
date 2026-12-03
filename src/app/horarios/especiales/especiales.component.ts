@@ -1,5 +1,6 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 
@@ -11,7 +12,7 @@ import { HorarioEspecial, HorarioVendedorFila } from '../models/horarios.models'
 /** Administra los horarios especiales: reemplazan el horario normal de un vendedor en una fecha puntual. */
 @Component({
   selector: 'app-especiales',
-  imports: [FormsModule],
+  imports: [FormsModule, NgxDatatableModule],
   templateUrl: './especiales.component.html'
 })
 export class EspecialesComponent implements OnInit {
@@ -19,7 +20,13 @@ export class EspecialesComponent implements OnInit {
   readonly formatearFecha = formatearFecha;
 
   vendedores: HorarioVendedorFila[] = [];
+  /** Lista completa del rango (fuente del filtro); `rows` es lo que muestra la tabla. */
   especiales: HorarioEspecial[] = [];
+  rows: HorarioEspecial[] = [];
+  filtro = '';
+  reorderable = true;
+  scrollBarHorizontal = window.innerWidth < 1200;
+  @ViewChild('table') table?: DatatableComponent;
   cargando = true;
   ocupado = false;
 
@@ -46,10 +53,34 @@ export class EspecialesComponent implements OnInit {
 
   ngOnInit(): void {
     this.servicio.listarVendedores().subscribe({
-      next: filas => (this.vendedores = filas),
+      next: filas => {
+        this.vendedores = filas;
+        this.aplicarFiltro();
+      },
       error: err => mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los vendedores'))
     });
     this.cargar();
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.scrollBarHorizontal = window.innerWidth < 1200;
+    this.table?.recalculate();
+    this.table?.recalculateColumns();
+  }
+
+  updateFilter(event: Event): void {
+    this.filtro = (event.target as HTMLInputElement).value.toLowerCase().trim();
+    this.aplicarFiltro();
+    if (this.table) {
+      this.table.offset = 0;
+    }
+  }
+
+  private aplicarFiltro(): void {
+    const v = this.filtro;
+    this.rows = this.especiales.filter(e =>
+      !v || this.nombreVendedor(e).toLowerCase().includes(v) || (e.motivo ?? '').toLowerCase().includes(v));
   }
 
   cambiarVendedorFiltro(v: HorarioVendedorFila | null): void {
@@ -182,10 +213,12 @@ export class EspecialesComponent implements OnInit {
     this.cargaActual = this.servicio.listarEspeciales(this.desde, this.hasta, v?.codigo, v?.tipo).subscribe({
       next: filas => {
         this.especiales = filas;
+        this.aplicarFiltro();
         this.cargando = false;
       },
       error: err => {
         this.especiales = [];
+        this.aplicarFiltro();
         this.cargando = false;
         mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los horarios especiales'));
       }

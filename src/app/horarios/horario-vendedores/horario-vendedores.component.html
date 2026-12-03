@@ -1,54 +1,71 @@
-@if (cargando) {
-  <p class="text-muted">Cargando…</p>
-} @else {
-  <div class="table-responsive">
-    <table class="table table-hover align-middle">
-      <thead>
-        <tr>
-          <th>Vendedor</th>
-          <th>Código / tipo</th>
-          <th>Horario</th>
-          <th>Total semanal</th>
-          <th class="text-end">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (v of vendedores; track v.codigo + '/' + v.tipo) {
-          <tr>
-            <td>{{ v.nombre }}</td>
-            <td>{{ v.codigo }} / {{ v.tipo }}</td>
-            <td>{{ v.usaBase ? 'Usa horario base' : 'Horario propio' }}</td>
-            <td>
-              {{ texto(v.minutosSemana) }}
-              @if (superaLimite(v)) {
-                <span class="badge bg-warning text-dark ms-1">Supera las 42 horas semanales.</span>
-              }
-            </td>
-            <td class="text-end">
-              <button type="button" class="btn btn-sm btn-primary me-1" [disabled]="guardando" (click)="editar(v)">Editar</button>
-              @if (!v.usaBase) {
-                <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="guardando" (click)="volverABase(v)">
-                  Volver al horario base
-                </button>
-              }
-            </td>
-          </tr>
-        } @empty {
-          <tr><td colspan="5" class="text-muted">No hay vendedores.</td></tr>
-        }
-      </tbody>
-    </table>
-  </div>
-
-  @if (editando; as fila) {
-    <div class="card mt-3">
-      <div class="card-body">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <h6 class="mb-0">Horario de {{ fila.nombre }}</h6>
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelarEdicion()">Cerrar</button>
-        </div>
-        <app-semana-editor [dias]="diasEditando" [guardando]="guardando" (guardar)="guardar($event)"></app-semana-editor>
-      </div>
+<div class="form-group row mb-2">
+  <div class="col-sm-4">
+    <div class="d-flex">
+      <label for="buscarVendedores" class="col-form-label msr-3">Buscar:</label>
+      <input id="buscarVendedores" name="buscarVendedores" type="search" class="form-control" autocomplete="off"
+             placeholder="Nombre o código" (input)="updateFilter($event)">
     </div>
-  }
+  </div>
+</div>
+
+<ngx-datatable #table class="material" [rows]="rows" [loadingIndicator]="cargando" columnMode="force"
+  [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
+  [scrollbarH]="scrollBarHorizontal" [reorderable]="reorderable"
+  [messages]="{ emptyMessage: 'No hay vendedores.' }">
+  <ngx-datatable-column name="Vendedor" prop="nombre" headerClass="align-center-header">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ row.nombre }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Código" prop="codigo" headerClass="align-center-header" cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ row.codigo }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Horario" prop="usaBase" headerClass="align-center-header" cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      @if (row.usaBase) {
+        <span class="badge bg-secondary">Horario base</span>
+      } @else {
+        <span class="badge bg-primary">Horario propio</span>
+      }
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Total semanal" prop="minutosSemana" headerClass="align-center-header"
+    cellClass="align-right-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ texto(row.minutosSemana) }}
+      @if (superaLimite(row)) {
+        <span class="badge bg-warning text-dark ms-1">Supera las 42 horas semanales.</span>
+      }
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Acciones" [sortable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      <button type="button" class="msr-2 h-auto tblEditBtn" [disabled]="guardando" (click)="editar(row)"
+        [attr.aria-label]="'Editar el horario de ' + row.nombre" [title]="'Editar el horario de ' + row.nombre">
+        <i class="fas fa-edit" aria-hidden="true"></i>
+      </button>
+      @if (!row.usaBase) {
+        <button type="button" class="msr-2 h-auto tblDelBtn" [disabled]="guardando" (click)="volverABase(row)"
+          [attr.aria-label]="'Volver al horario base de ' + row.nombre"
+          [title]="'Volver al horario base de ' + row.nombre">
+          <i class="fas fa-undo" aria-hidden="true"></i>
+        </button>
+      }
+    </ng-template>
+  </ngx-datatable-column>
+</ngx-datatable>
+
+@if (editando; as fila) {
+  <div class="card mt-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Horario de {{ fila.nombre }}</h6>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="cancelarEdicion()">Cerrar</button>
+      </div>
+      <app-semana-editor [dias]="diasEditando" [guardando]="guardando" (guardar)="guardar($event)"></app-semana-editor>
+    </div>
+  </div>
 }

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 
-import { mostrarAvisoToast, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
+import { mensajeError, mostrarAvisoToast, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
 import { formatearFecha, nombreDiaSemana, textoOrigen } from '../formato-horarios';
 import { HorariosService } from '../horarios.service';
 import { Feriado } from '../models/horarios.models';
@@ -53,36 +53,46 @@ export class FeriadosComponent implements OnInit {
     if (!this.puedeAgregar) {
       return;
     }
+    const fecha = this.nuevaFecha;
     this.ocupado = true;
-    this.servicio.guardarFeriado(this.nuevaFecha, this.nuevaDescripcion.trim()).subscribe({
+    this.servicio.guardarFeriado(fecha, this.nuevaDescripcion.trim()).subscribe({
       next: () => {
         this.ocupado = false;
         this.nuevaDescripcion = '';
         mostrarExitoToast('Feriado guardado');
-        this.cargar();
-      },
-      error: err => {
-        this.ocupado = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudo guardar el feriado');
-      }
-    });
-  }
-
-  importar(): void {
-    this.ocupado = true;
-    this.servicio.importarFeriados(this.anio).subscribe({
-      next: agregados => {
-        this.ocupado = false;
-        if (agregados > 0) {
-          mostrarExitoToast(`Se agregaron ${agregados} feriados.`);
-        } else {
-          mostrarAvisoToast(`No había feriados nuevos para ${this.anio}.`);
+        const anioFecha = Number(fecha.substring(0, 4));
+        if (anioFecha && anioFecha !== this.anio) {
+          this.anio = anioFecha;
+          if (!this.anios.includes(anioFecha)) {
+            this.anios.push(anioFecha);
+            this.anios.sort((a, b) => a - b);
+          }
         }
         this.cargar();
       },
       error: err => {
         this.ocupado = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudieron importar los feriados');
+        mostrarErrorToast(mensajeError(err, 'No se pudo guardar el feriado'));
+      }
+    });
+  }
+
+  importar(): void {
+    const anio = this.anio;
+    this.ocupado = true;
+    this.servicio.importarFeriados(anio).subscribe({
+      next: agregados => {
+        this.ocupado = false;
+        if (agregados > 0) {
+          mostrarExitoToast(agregados === 1 ? 'Se agregó 1 feriado.' : `Se agregaron ${agregados} feriados.`);
+        } else {
+          mostrarAvisoToast(`No había feriados nuevos para ${anio}.`);
+        }
+        this.cargar();
+      },
+      error: err => {
+        this.ocupado = false;
+        mostrarErrorToast(mensajeError(err, 'No se pudieron importar los feriados'));
       }
     });
   }
@@ -106,7 +116,7 @@ export class FeriadosComponent implements OnInit {
       },
       error: err => {
         this.ocupado = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudo quitar el feriado');
+        mostrarErrorToast(mensajeError(err, 'No se pudo quitar el feriado'));
       }
     });
   }
@@ -121,8 +131,9 @@ export class FeriadosComponent implements OnInit {
         this.cargando = false;
       },
       error: err => {
+        this.feriados = [];
         this.cargando = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudieron cargar los feriados');
+        mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los feriados'));
       }
     });
   }

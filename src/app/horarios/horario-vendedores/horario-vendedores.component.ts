@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { Subscription, firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
 
-import { mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
+import { mensajeError, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
 import { LIMITE_SEMANAL_MINUTOS, formatearMinutos } from '../formato-horarios';
 import { HorariosService } from '../horarios.service';
 import { DiaHorario, HorarioSemanal, HorarioVendedorFila } from '../models/horarios.models';
@@ -33,7 +33,7 @@ export class HorarioVendedoresComponent implements OnInit {
       },
       error: err => {
         this.cargando = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudieron cargar los vendedores');
+        mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los vendedores'));
       }
     });
   }
@@ -54,7 +54,7 @@ export class HorarioVendedoresComponent implements OnInit {
         this.editando = fila;
         this.diasEditando = horario.dias;
       },
-      error: err => mostrarErrorToast(err?.error?.message ?? `No se pudo cargar el horario de ${fila.nombre}`)
+      error: err => mostrarErrorToast(mensajeError(err, `No se pudo cargar el horario de ${fila.nombre}`))
     });
   }
 
@@ -82,7 +82,7 @@ export class HorarioVendedoresComponent implements OnInit {
       },
       error: err => {
         this.guardando = false;
-        mostrarErrorToast(err?.error?.message ?? `No se pudo guardar el horario de ${fila.nombre}`);
+        mostrarErrorToast(mensajeError(err, `No se pudo guardar el horario de ${fila.nombre}`));
       }
     });
   }
@@ -98,11 +98,12 @@ export class HorarioVendedoresComponent implements OnInit {
     if (!resultado.isConfirmed) {
       return;
     }
+    // Una carga de edición pendiente no debe reabrir el editor tras borrar el horario propio.
+    this.cargaEdicion?.unsubscribe();
     try {
       await firstValueFrom(this.servicio.volverABase(fila.codigo, fila.tipo));
     } catch (err) {
-      mostrarErrorToast((err as { error?: { message?: string } })?.error?.message
-        ?? `No se pudo volver al horario base de ${fila.nombre}`);
+      mostrarErrorToast(mensajeError(err, `No se pudo volver al horario base de ${fila.nombre}`));
       return;
     }
     fila.usaBase = true;

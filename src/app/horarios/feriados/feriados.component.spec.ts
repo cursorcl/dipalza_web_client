@@ -97,6 +97,45 @@ describe('FeriadosComponent', () => {
     expect(servicio.listarFeriados).toHaveBeenCalledTimes(1);
   });
 
+  it('importar_uno_usaSingular', () => {
+    servicio.importarFeriados.and.returnValue(of(1));
+    component.importar();
+    expect(ultimoToast().title).toBe('Se agregó 1 feriado.');
+  });
+
+  it('importar_aviso_usaElAnioCapturadoAlIniciar', () => {
+    const resp = new Subject<number>();
+    servicio.importarFeriados.and.returnValue(resp);
+    component.importar();
+    component.anio = anioActual + 1;
+    resp.next(0);
+    expect(ultimoToast().title).toBe(`No había feriados nuevos para ${anioActual}.`);
+  });
+
+  it('importar_ocupado_deshabilitaSelectDeAnio', async () => {
+    servicio.importarFeriados.and.returnValue(new Subject<number>());
+    component.importar();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect((fixture.nativeElement.querySelector('#anioFeriados') as HTMLSelectElement).disabled).toBeTrue();
+  });
+
+  it('agregar_fechaDeOtroAnio_cambiaAlAnioDeLaFecha', () => {
+    servicio.listarFeriados.calls.reset();
+    component.nuevaFecha = `${anioActual + 1}-01-01`;
+    component.nuevaDescripcion = 'Año nuevo';
+    component.agregar();
+    expect(component.anio).toBe(anioActual + 1);
+    expect(servicio.listarFeriados).toHaveBeenCalledOnceWith(anioActual + 1);
+  });
+
+  it('cargar_conError_vaciaLaLista', () => {
+    expect(component.feriados.length).toBeGreaterThan(0);
+    servicio.listarFeriados.and.returnValue(throwError(() => ({ error: { message: 'Falla' } })));
+    component.cambiarAnio(anioActual);
+    expect(component.feriados).toEqual([]);
+  });
+
   it('importar_cero_muestraAviso', () => {
     servicio.importarFeriados.and.returnValue(of(0));
     servicio.listarFeriados.calls.reset();

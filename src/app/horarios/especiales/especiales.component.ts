@@ -3,8 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 
-import { mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
-import { fechaLocal, formatearFecha, tramoValido } from '../formato-horarios';
+import { mensajeError, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
+import { HORARIO_BASE_ENTRADA, HORARIO_BASE_SALIDA, fechaLocal, formatearFecha, tramoValido } from '../formato-horarios';
 import { HorariosService } from '../horarios.service';
 import { HorarioEspecial, HorarioVendedorFila } from '../models/horarios.models';
 
@@ -31,8 +31,8 @@ export class EspecialesComponent implements OnInit {
   formVendedor: HorarioVendedorFila | null = null;
   formFecha = '';
   formTrabaja = true;
-  formEntrada = '';
-  formSalida = '';
+  formEntrada = HORARIO_BASE_ENTRADA;
+  formSalida = HORARIO_BASE_SALIDA;
   formMotivo = '';
 
   private servicio = inject(HorariosService);
@@ -47,7 +47,7 @@ export class EspecialesComponent implements OnInit {
   ngOnInit(): void {
     this.servicio.listarVendedores().subscribe({
       next: filas => (this.vendedores = filas),
-      error: err => mostrarErrorToast(err?.error?.message ?? 'No se pudieron cargar los vendedores')
+      error: err => mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los vendedores'))
     });
     this.cargar();
   }
@@ -82,6 +82,14 @@ export class EspecialesComponent implements OnInit {
 
   get puedeGuardar(): boolean {
     return !!this.formVendedor && !!this.formFecha && this.tramoOk && this.formMotivo.trim().length <= this.maxMotivo;
+  }
+
+  cambiarTrabaja(valor: boolean): void {
+    this.formTrabaja = valor;
+    if (valor && !this.formEntrada && !this.formSalida) {
+      this.formEntrada = HORARIO_BASE_ENTRADA;
+      this.formSalida = HORARIO_BASE_SALIDA;
+    }
   }
 
   editar(e: HorarioEspecial): void {
@@ -123,7 +131,7 @@ export class EspecialesComponent implements OnInit {
       },
       error: err => {
         this.ocupado = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudo guardar el horario especial');
+        mostrarErrorToast(mensajeError(err, 'No se pudo guardar el horario especial'));
       }
     });
   }
@@ -143,11 +151,15 @@ export class EspecialesComponent implements OnInit {
     this.servicio.quitarEspecial(e.codigo, e.tipo, e.fecha).subscribe({
       next: () => {
         this.ocupado = false;
+        if (this.editando && this.formVendedor?.codigo === e.codigo && this.formVendedor.tipo === e.tipo
+          && this.formFecha === e.fecha) {
+          this.limpiarFormulario();
+        }
         this.cargar();
       },
       error: err => {
         this.ocupado = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudo quitar el horario especial');
+        mostrarErrorToast(mensajeError(err, 'No se pudo quitar el horario especial'));
       }
     });
   }
@@ -157,8 +169,8 @@ export class EspecialesComponent implements OnInit {
     this.formVendedor = null;
     this.formFecha = '';
     this.formTrabaja = true;
-    this.formEntrada = '';
-    this.formSalida = '';
+    this.formEntrada = HORARIO_BASE_ENTRADA;
+    this.formSalida = HORARIO_BASE_SALIDA;
     this.formMotivo = '';
   }
 
@@ -173,8 +185,9 @@ export class EspecialesComponent implements OnInit {
         this.cargando = false;
       },
       error: err => {
+        this.especiales = [];
         this.cargando = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudieron cargar los horarios especiales');
+        mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los horarios especiales'));
       }
     });
   }

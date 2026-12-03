@@ -2,7 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
 
-import { mostrarErrorToast } from '../../usuarios/toast.util';
+import { mensajeError, mostrarErrorToast } from '../../usuarios/toast.util';
 import { fechaLocal, formatearFecha, formatearHora, formatearMinutos, textoOrigen } from '../formato-horarios';
 import { HorariosService } from '../horarios.service';
 import { HorarioVendedorFila, JornadaFila } from '../models/horarios.models';
@@ -55,7 +55,7 @@ export class JornadasComponent implements OnInit {
   ngOnInit(): void {
     this.servicio.listarVendedores().subscribe({
       next: filas => (this.vendedores = filas),
-      error: err => mostrarErrorToast(err?.error?.message ?? 'No se pudieron cargar los vendedores')
+      error: err => mostrarErrorToast(mensajeError(err, 'No se pudieron cargar los vendedores'))
     });
     this.cargar();
   }
@@ -105,6 +105,7 @@ export class JornadasComponent implements OnInit {
     // Solo cuenta la última carga: se cancela la anterior para que una respuesta vieja no pise la lista.
     this.cargaActual?.unsubscribe();
     if (!this.rangoValido) {
+      this.jornadas = [];
       this.cargando = false;
       return;
     }
@@ -116,8 +117,9 @@ export class JornadasComponent implements OnInit {
         this.cargando = false;
       },
       error: err => {
+        this.jornadas = [];
         this.cargando = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudieron cargar las jornadas');
+        mostrarErrorToast(mensajeError(err, 'No se pudieron cargar las jornadas'));
       }
     });
   }

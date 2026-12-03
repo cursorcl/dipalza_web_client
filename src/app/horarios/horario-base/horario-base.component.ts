@@ -1,6 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 
-import { mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
+import { mensajeError, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
 import { HorariosService } from '../horarios.service';
 import { HorarioSemanal } from '../models/horarios.models';
 import { SemanaEditorComponent } from '../semana-editor/semana-editor.component';
@@ -26,7 +26,7 @@ export class HorarioBaseComponent implements OnInit {
       },
       error: err => {
         this.cargando = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudo cargar el horario base');
+        mostrarErrorToast(mensajeError(err, 'No se pudo cargar el horario base'));
       }
     });
   }
@@ -41,7 +41,7 @@ export class HorarioBaseComponent implements OnInit {
       },
       error: err => {
         this.guardando = false;
-        mostrarErrorToast(err?.error?.message ?? 'No se pudo guardar el horario base');
+        mostrarErrorToast(mensajeError(err, 'No se pudo guardar el horario base'));
       }
     });
   }

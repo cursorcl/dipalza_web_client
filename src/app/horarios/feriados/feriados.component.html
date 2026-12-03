@@ -1,7 +1,7 @@
 <div class="row g-2 align-items-end mb-3">
   <div class="col-auto">
     <label for="anioFeriados" class="form-label mb-0">Año</label>
-    <select id="anioFeriados" class="form-select" [ngModel]="anio" (ngModelChange)="cambiarAnio($event)">
+    <select id="anioFeriados" class="form-select" [ngModel]="anio" (ngModelChange)="cambiarAnio($event)" [disabled]="ocupado">
       @for (a of anios; track a) {
         <option [ngValue]="a">{{ a }}</option>
       }

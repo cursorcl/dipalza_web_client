@@ -131,6 +131,20 @@ describe('HorarioVendedoresComponent', () => {
     expect(component.diasEditando).toBe(diasB);
   });
 
+  it('volverABase_cancelaCargaDeEdicionPendiente', async () => {
+    const resp = new Subject<HorarioSemanal>();
+    servicio.obtenerVendedor.and.returnValue(resp);
+    servicio.volverABase.and.returnValue(of(undefined));
+    const fila = component.vendedores[1];
+    component.editar(fila);
+
+    await component.volverABase(fila);
+    resp.next(semana(2400));
+
+    expect(component.editando).toBeNull();
+    expect(component.diasEditando).toEqual([]);
+  });
+
   it('volverABase_deleteOkBaseFalla_filaQuedaEnBase', async () => {
     servicio.volverABase.and.returnValue(of(undefined));
     servicio.obtenerBase.and.returnValue(throwError(() => new Error('falla')));

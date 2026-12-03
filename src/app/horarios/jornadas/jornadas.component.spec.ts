@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { HorariosService } from '../horarios.service';
 import { HorarioVendedorFila, JornadaFila } from '../models/horarios.models';
@@ -134,9 +134,26 @@ describe('JornadasComponent', () => {
     expect(filas[1].querySelectorAll('td')[7].querySelector('.text-danger')).toBeNull();
   });
 
+  it('rangoInvalido_vaciaJornadas', () => {
+    crear();
+    expect(component.jornadas.length).toBe(1);
+    component.desde = '';
+    component.cambiarRango();
+    expect(component.jornadas).toEqual([]);
+  });
+
+  it('cargar_conError_vaciaJornadas', () => {
+    crear();
+    servicio.listarJornadas.and.returnValue(throwError(() => ({ error: { message: 'Falla' } })));
+    component.cambiarRango();
+    expect(component.jornadas).toEqual([]);
+  });
+
   it('eventoSinSenal_muestraIcono', () => {
     servicio.listarJornadas.and.returnValue(of([fila({ algunEventoSinSenal: true })]));
     crear();
     expect(fixture.nativeElement.querySelector('[title="Algún registro llegó sin señal y se envió después"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.visually-hidden')?.textContent)
+      .toContain('Algún registro llegó sin señal y se envió después');
   });
 });

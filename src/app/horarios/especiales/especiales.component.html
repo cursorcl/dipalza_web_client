@@ -76,7 +76,7 @@
       </div>
       <div class="col-auto">
         <div class="form-check mb-2">
-          <input id="trabajaEspecial" name="trabaja" type="checkbox" class="form-check-input" [(ngModel)]="formTrabaja">
+          <input id="trabajaEspecial" name="trabaja" type="checkbox" class="form-check-input" [ngModel]="formTrabaja" (ngModelChange)="cambiarTrabaja($event)">
           <label for="trabajaEspecial" class="form-check-label">Trabaja</label>
         </div>
       </div>

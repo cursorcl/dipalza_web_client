@@ -175,6 +175,49 @@ describe('EspecialesComponent', () => {
     expect(servicio.listarEspeciales).toHaveBeenCalledTimes(1);
   });
 
+  it('formulario_alAbrir_sinError', () => {
+    crear();
+    expect(component.tramoOk).toBeTrue();
+    expect(component.formEntrada).toBe('09:00');
+    expect(component.formSalida).toBe('18:24');
+    expect(fixture.nativeElement.querySelector('.text-danger')).toBeNull();
+  });
+
+  it('cambiarTrabaja_sinHoras_cargaHorasBase', () => {
+    crear();
+    component.formTrabaja = false;
+    component.formEntrada = '';
+    component.formSalida = '';
+    component.cambiarTrabaja(true);
+    expect(component.formEntrada).toBe('09:00');
+    expect(component.formSalida).toBe('18:24');
+  });
+
+  it('quitar_filaEnEdicion_limpiaFormulario', async () => {
+    crear();
+    component.editar(especiales[0]);
+    await component.quitar(especiales[0]);
+    expect(component.editando).toBeFalse();
+    expect(component.formVendedor).toBeNull();
+    expect(component.formFecha).toBe('');
+  });
+
+  it('quitar_otraFila_noTocaElFormulario', async () => {
+    crear();
+    component.editar(especiales[0]);
+    await component.quitar(especiales[1]);
+    expect(component.editando).toBeTrue();
+    expect(component.formFecha).toBe('2026-12-10');
+  });
+
+  it('cargar_conError_vaciaLaLista', () => {
+    crear();
+    expect(component.especiales.length).toBe(2);
+    servicio.listarEspeciales.and.returnValue(throwError(() => ({ error: { message: 'Falla' } })));
+    component.cambiarVendedorFiltro(null);
+    expect(component.especiales).toEqual([]);
+  });
+
   it('quitar_cancelado_noLlama', async () => {
     crear();
     swal.and.resolveTo({ isConfirmed: false } as never);

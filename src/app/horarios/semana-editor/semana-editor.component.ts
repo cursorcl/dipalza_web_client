@@ -1,5 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import {
+  HORARIO_BASE_ENTRADA,
+  HORARIO_BASE_SALIDA,
   LIMITE_SEMANAL_MINUTOS,
   NOMBRES_DIAS,
   formatearMinutos,
@@ -8,9 +10,6 @@ import {
   tramoValido
 } from '../formato-horarios';
 import { DiaHorario, HorarioSemanal } from '../models/horarios.models';
-
-const ENTRADA_BASE = '09:00';
-const SALIDA_BASE = '18:24';
 
 @Component({
   selector: 'app-semana-editor',
@@ -64,8 +63,8 @@ export class SemanaEditorComponent {
     const dia = this.filas[i];
     dia.trabaja = valor;
     if (valor && !dia.entrada && !dia.salida) {
-      dia.entrada = ENTRADA_BASE;
-      dia.salida = SALIDA_BASE;
+      dia.entrada = HORARIO_BASE_ENTRADA;
+      dia.salida = HORARIO_BASE_SALIDA;
     }
   }
 

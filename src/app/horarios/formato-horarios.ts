@@ -2,6 +2,9 @@ import { DiaHorario } from './models/horarios.models';
 
 export const COLACION_MINUTOS = 60;
 export const LIMITE_SEMANAL_MINUTOS = 2520;
+/** Horario por defecto al marcar que un día trabaja y no hay horas cargadas. */
+export const HORARIO_BASE_ENTRADA = '09:00';
+export const HORARIO_BASE_SALIDA = '18:24';
 export const NOMBRES_DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 const ORIGENES: Record<string, string> = {

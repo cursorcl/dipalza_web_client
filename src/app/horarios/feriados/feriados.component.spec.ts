@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { HorariosService } from '../horarios.service';
@@ -58,6 +58,18 @@ describe('FeriadosComponent', () => {
     expect(servicio.listarFeriados).toHaveBeenCalledOnceWith(anioActual + 1);
   });
 
+  it('cambiarAnioRapido_respuestaViejaNoPisa', () => {
+    const viejo = new Subject<Feriado[]>();
+    const nuevo = new Subject<Feriado[]>();
+    servicio.listarFeriados.and.returnValues(viejo, nuevo);
+    component.cambiarAnio(anioActual + 1);
+    component.cambiarAnio(anioActual + 2);
+    const delNuevo: Feriado[] = [{ fecha: `${anioActual + 2}-01-01`, descripcion: 'Año Nuevo', origen: 'IMPORTADO' }];
+    nuevo.next(delNuevo);
+    viejo.next([{ fecha: `${anioActual + 1}-01-01`, descripcion: 'Viejo', origen: 'MANUAL' }]);
+    expect(component.feriados).toEqual(delNuevo);
+  });
+
   it('agregar_sinDescripcion_noLlama', () => {
     component.nuevaFecha = `${anioActual}-06-01`;
     component.nuevaDescripcion = '   ';
@@ -97,7 +109,9 @@ describe('FeriadosComponent', () => {
   it('importar_502_muestraMensajeServer', () => {
     servicio.importarFeriados.and.returnValue(
       throwError(() => ({ status: 502, error: { message: 'API de feriados no disponible' } })));
+    servicio.listarFeriados.calls.reset();
     component.importar();
+    expect(servicio.listarFeriados).not.toHaveBeenCalled();
     expect(ultimoToast().icon).toBe('error');
     expect(ultimoToast().title).toBe('API de feriados no disponible');
   });

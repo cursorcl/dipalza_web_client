@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { mostrarAvisoToast, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
@@ -28,6 +29,7 @@ export class FeriadosComponent implements OnInit {
   readonly textoOrigen = textoOrigen;
 
   private servicio = inject(HorariosService);
+  private cargaActual?: Subscription;
 
   constructor() {
     this.anios = [this.anio - 1, this.anio, this.anio + 1];
@@ -96,15 +98,24 @@ export class FeriadosComponent implements OnInit {
     if (!resultado.isConfirmed) {
       return;
     }
+    this.ocupado = true;
     this.servicio.quitarFeriado(f.fecha).subscribe({
-      next: () => this.cargar(),
-      error: err => mostrarErrorToast(err?.error?.message ?? 'No se pudo quitar el feriado')
+      next: () => {
+        this.ocupado = false;
+        this.cargar();
+      },
+      error: err => {
+        this.ocupado = false;
+        mostrarErrorToast(err?.error?.message ?? 'No se pudo quitar el feriado');
+      }
     });
   }
 
   private cargar(): void {
+    // Solo cuenta la última carga: se cancela la anterior para que un año viejo no pise la lista.
+    this.cargaActual?.unsubscribe();
     this.cargando = true;
-    this.servicio.listarFeriados(this.anio).subscribe({
+    this.cargaActual = this.servicio.listarFeriados(this.anio).subscribe({
       next: filas => {
         this.feriados = filas;
         this.cargando = false;

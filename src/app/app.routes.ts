@@ -51,6 +51,12 @@ export const APP_ROUTE: Route[] = [
                     import('./rutas-conduccion/rutas-conduccion.component').then((m) => m.RutasConduccionComponent)
             },
             {
+                path: 'horarios',
+                canActivate: [AdminGuard],
+                loadComponent: () =>
+                    import('./horarios/horarios.component').then((m) => m.HorariosComponent)
+            },
+            {
                 path: 'usuarios',
                 canActivate: [AdminGuard],
                 loadChildren: () =>

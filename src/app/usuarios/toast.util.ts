@@ -23,3 +23,15 @@ export function mostrarAvisoToast(mensaje: string): void {
     timerProgressBar: true
   });
 }
+
+export function mostrarExitoToast(mensaje: string): void {
+  Swal.fire({
+    toast: true,
+    position: 'top-end',
+    icon: 'success',
+    title: mensaje,
+    showConfirmButton: false,
+    timer: 3000,
+    timerProgressBar: true
+  });
+}

@@ -21,6 +21,7 @@ describe('SidebarComponent', () => {
     { path: 'usuarios', title: 'Gestionar Usuarios', iconType: 'feather', icon: 'users', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'metas', title: 'Metas de Venta', iconType: 'feather', icon: 'target', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'rutas-conduccion', title: 'Rutas y fletes', iconType: 'feather', icon: 'truck', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
+    { path: 'horarios', title: 'Horarios', iconType: 'feather', icon: 'clock', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'ventas/lotes-facturacion', title: 'Corridas de Facturación', iconType: 'feather', icon: 'list', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] }
   ];
 
@@ -89,6 +90,16 @@ describe('SidebarComponent', () => {
   it('excluye "Rutas y fletes" cuando el usuario no es admin', () => {
     setup(false);
     expect(component.sidebarItems.some(r => r.path === 'rutas-conduccion')).toBeFalse();
+  });
+
+  it('sidebar_noAdmin_ocultaHorarios', () => {
+    setup(false);
+    expect(component.sidebarItems.some(r => r.path === 'horarios')).toBeFalse();
+  });
+
+  it('incluye "Horarios" cuando el usuario es admin', () => {
+    setup(true);
+    expect(component.sidebarItems.some(r => r.path === 'horarios')).toBeTrue();
   });
 
   it('incluye "Corridas de Facturación" cuando la auditoría está habilitada', () => {

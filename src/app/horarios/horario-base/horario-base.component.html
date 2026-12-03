@@ -1,0 +1,6 @@
+@if (cargando) {
+  <p class="text-muted">Cargando…</p>
+} @else if (base) {
+  <p class="text-muted small">Aplica a todos los vendedores que no tienen un horario propio.</p>
+  <app-semana-editor [dias]="base.dias" [guardando]="guardando" (guardar)="guardar($event)"></app-semana-editor>
+}

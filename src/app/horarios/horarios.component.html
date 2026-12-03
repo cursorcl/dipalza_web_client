@@ -1,0 +1,51 @@
+<section class="main-content">
+    <ul class="breadcrumb breadcrumb-style">
+        <li class="breadcrumb-item">
+            <h5 class="page-title m-b-0">Horarios</h5>
+        </li>
+        <li class="breadcrumb-item bcrumb-1">
+            <a routerLink="/" class="d-flex align-items-center" aria-label="Inicio">
+                <i class="fas fa-home font-20" aria-hidden="true"></i>
+            </a>
+        </li>
+    </ul>
+    <div class="section-body">
+        <div class="card">
+            <div class="card-body">
+                <ul ngbNav #nav="ngbNav" [(activeId)]="activa" class="nav-tabs">
+                    <li [ngbNavItem]="1">
+                        <button ngbNavLink type="button">Horario base</button>
+                        <ng-template ngbNavContent>
+                            <app-horario-base></app-horario-base>
+                        </ng-template>
+                    </li>
+                    <li [ngbNavItem]="2">
+                        <button ngbNavLink type="button">Vendedores</button>
+                        <ng-template ngbNavContent>
+                            <app-horario-vendedores></app-horario-vendedores>
+                        </ng-template>
+                    </li>
+                    <li [ngbNavItem]="3">
+                        <button ngbNavLink type="button">Feriados</button>
+                        <ng-template ngbNavContent>
+                            <p class="text-muted">Próximamente</p>
+                        </ng-template>
+                    </li>
+                    <li [ngbNavItem]="4">
+                        <button ngbNavLink type="button">Horarios especiales</button>
+                        <ng-template ngbNavContent>
+                            <p class="text-muted">Próximamente</p>
+                        </ng-template>
+                    </li>
+                    <li [ngbNavItem]="5">
+                        <button ngbNavLink type="button">Jornadas</button>
+                        <ng-template ngbNavContent>
+                            <p class="text-muted">Próximamente</p>
+                        </ng-template>
+                    </li>
+                </ul>
+                <div [ngbNavOutlet]="nav" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+</section>

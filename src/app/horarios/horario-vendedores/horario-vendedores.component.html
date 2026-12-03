@@ -25,9 +25,9 @@
               }
             </td>
             <td class="text-end">
-              <button type="button" class="btn btn-sm btn-primary me-1" (click)="editar(v)">Editar</button>
+              <button type="button" class="btn btn-sm btn-primary me-1" [disabled]="guardando" (click)="editar(v)">Editar</button>
               @if (!v.usaBase) {
-                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="volverABase(v)">
+                <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="guardando" (click)="volverABase(v)">
                   Volver al horario base
                 </button>
               }

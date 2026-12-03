@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { HorariosService } from '../horarios.service';
@@ -66,9 +66,10 @@ describe('HorarioVendedoresComponent', () => {
     expect(servicio.obtenerVendedor).toHaveBeenCalledWith('01', 'V');
     expect(component.editando).toBe(fila);
 
-    component.guardar(semana(2400));
+    const enviado = semana(2400);
+    component.guardar(enviado);
 
-    expect(servicio.guardarVendedor).toHaveBeenCalledWith('01', 'V', jasmine.anything());
+    expect(servicio.guardarVendedor).toHaveBeenCalledWith('01', 'V', enviado);
     expect(fila.usaBase).toBeFalse();
     expect(fila.minutosSemana).toBe(2400);
   });
@@ -93,5 +94,58 @@ describe('HorarioVendedoresComponent', () => {
 
     expect(servicio.volverABase).not.toHaveBeenCalled();
     expect(component.vendedores[1].usaBase).toBeFalse();
+  });
+
+  it('editarAyLuegoB_respuestaDeANoPisaB', () => {
+    const putA = new Subject<HorarioSemanal>();
+    servicio.obtenerVendedor.and.returnValue(of(semana(2520)));
+    servicio.guardarVendedor.and.returnValue(putA);
+    const [a, b] = component.vendedores;
+    component.editar(a);
+    component.guardar(semana(2400));
+
+    const diasB = semana(1000).dias;
+    servicio.obtenerVendedor.and.returnValue(of({ dias: diasB, minutosSemana: 1000 }));
+    component.editar(b);
+    putA.next(semana(2400));
+    putA.complete();
+
+    expect(a.usaBase).toBeFalse();
+    expect(a.minutosSemana).toBe(2400);
+    expect(component.editando).toBe(b);
+    expect(component.diasEditando).toBe(diasB);
+  });
+
+  it('editarRapidoAyB_ganaElUltimoClic', () => {
+    const respA = new Subject<HorarioSemanal>();
+    const respB = new Subject<HorarioSemanal>();
+    const [a, b] = component.vendedores;
+    servicio.obtenerVendedor.and.callFake((codigo: string) => (codigo === '01' ? respA : respB));
+    component.editar(a);
+    component.editar(b);
+    const diasB = semana(1000).dias;
+    respB.next({ dias: diasB, minutosSemana: 1000 });
+    respA.next(semana(2520));
+
+    expect(component.editando).toBe(b);
+    expect(component.diasEditando).toBe(diasB);
+  });
+
+  it('volverABase_deleteOkBaseFalla_filaQuedaEnBase', async () => {
+    servicio.volverABase.and.returnValue(of(undefined));
+    servicio.obtenerBase.and.returnValue(throwError(() => new Error('falla')));
+    const recarga = filas();
+    recarga[1] = { ...recarga[1], usaBase: true, minutosSemana: 2520 };
+    servicio.listarVendedores.and.returnValue(of(recarga));
+    const fila = component.vendedores[1];
+    swal.calls.reset();
+
+    await component.volverABase(fila);
+
+    expect(fila.usaBase).toBeTrue();
+    expect(servicio.listarVendedores).toHaveBeenCalledTimes(2);
+    expect(component.vendedores[1].minutosSemana).toBe(2520);
+    const llamadas = swal.calls.allArgs().map(a => JSON.stringify(a[0]));
+    expect(llamadas.some(l => l.includes('No se pudo volver'))).toBeFalse();
   });
 });

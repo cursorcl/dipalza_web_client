@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
@@ -23,6 +23,7 @@ export class HorarioVendedoresComponent implements OnInit {
   guardando = false;
 
   private servicio = inject(HorariosService);
+  private cargaEdicion?: Subscription;
 
   ngOnInit(): void {
     this.servicio.listarVendedores().subscribe({
@@ -46,7 +47,9 @@ export class HorarioVendedoresComponent implements OnInit {
   }
 
   editar(fila: HorarioVendedorFila): void {
-    this.servicio.obtenerVendedor(fila.codigo, fila.tipo).subscribe({
+    // Solo cuenta el último vendedor pedido: se cancela la carga anterior.
+    this.cargaEdicion?.unsubscribe();
+    this.cargaEdicion = this.servicio.obtenerVendedor(fila.codigo, fila.tipo).subscribe({
       next: horario => {
         this.editando = fila;
         this.diasEditando = horario.dias;
@@ -56,6 +59,7 @@ export class HorarioVendedoresComponent implements OnInit {
   }
 
   cancelarEdicion(): void {
+    this.cargaEdicion?.unsubscribe();
     this.editando = null;
     this.diasEditando = [];
   }
@@ -70,7 +74,9 @@ export class HorarioVendedoresComponent implements OnInit {
       next: respuesta => {
         fila.usaBase = false;
         fila.minutosSemana = respuesta.minutosSemana;
-        this.diasEditando = respuesta.dias;
+        if (this.editando === fila) {
+          this.diasEditando = respuesta.dias;
+        }
         this.guardando = false;
         mostrarExitoToast(`Horario de ${fila.nombre} guardado`);
       },
@@ -94,15 +100,34 @@ export class HorarioVendedoresComponent implements OnInit {
     }
     try {
       await firstValueFrom(this.servicio.volverABase(fila.codigo, fila.tipo));
-      const base = await firstValueFrom(this.servicio.obtenerBase());
-      fila.usaBase = true;
-      fila.minutosSemana = base.minutosSemana;
-      if (this.editando === fila) {
-        this.cancelarEdicion();
-      }
     } catch (err) {
       mostrarErrorToast((err as { error?: { message?: string } })?.error?.message
         ?? `No se pudo volver al horario base de ${fila.nombre}`);
+      return;
     }
+    fila.usaBase = true;
+    if (this.editando === fila) {
+      this.cancelarEdicion();
+    }
+    try {
+      const base = await firstValueFrom(this.servicio.obtenerBase());
+      fila.minutosSemana = base.minutosSemana;
+    } catch {
+      // El borrado ya se hizo: se recarga la lista para no mostrar un total desactualizado.
+      this.recargarLista();
+    }
+  }
+
+  private recargarLista(): void {
+    this.servicio.listarVendedores().subscribe({
+      next: filas => {
+        this.vendedores = filas;
+        if (this.editando) {
+          const e = this.editando;
+          this.editando = filas.find(f => f.codigo === e.codigo && f.tipo === e.tipo) ?? null;
+        }
+      },
+      error: () => mostrarErrorToast('El horario volvió al base, pero no se pudo actualizar la lista')
+    });
   }
 }

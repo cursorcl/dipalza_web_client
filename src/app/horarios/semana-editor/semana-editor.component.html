@@ -1,0 +1,72 @@
+<div class="table-responsive">
+  <table class="table align-middle semana-editor">
+    <thead>
+      <tr>
+        <th>Día</th>
+        <th class="text-center">Trabaja</th>
+        <th>Entrada</th>
+        <th>Salida</th>
+        <th class="text-end">Horas del día</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (d of filas; track d.diaSemana; let i = $index) {
+        <tr [class.table-danger]="!esValido(d)">
+          <td>{{ nombreDia(d) }}</td>
+          <td class="text-center">
+            <input
+              type="checkbox"
+              class="form-check-input"
+              [attr.aria-label]="'Trabaja el ' + nombreDia(d)"
+              [checked]="d.trabaja"
+              (change)="cambiarTrabaja(i, $any($event.target).checked)" />
+          </td>
+          <td>
+            <input
+              type="time"
+              class="form-control form-control-sm"
+              [attr.aria-label]="'Entrada ' + nombreDia(d)"
+              [value]="d.entrada ?? ''"
+              [disabled]="!d.trabaja"
+              (change)="cambiarHora(i, 'entrada', $any($event.target).value)" />
+          </td>
+          <td>
+            <input
+              type="time"
+              class="form-control form-control-sm"
+              [attr.aria-label]="'Salida ' + nombreDia(d)"
+              [value]="d.salida ?? ''"
+              [disabled]="!d.trabaja"
+              (change)="cambiarHora(i, 'salida', $any($event.target).value)" />
+          </td>
+          <td class="text-end">{{ texto(minutos(d)) }}</td>
+        </tr>
+        @if (!esValido(d)) {
+          <tr class="fila-error">
+            <td colspan="5" class="text-danger small">{{ mensajeInvalido }}</td>
+          </tr>
+        }
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="4" class="text-end">Total semanal</th>
+        <th class="text-end">{{ texto(totalMinutos()) }}</th>
+      </tr>
+      @if (superaLimite()) {
+        <tr>
+          <td colspan="5" class="text-end text-warning">Supera las 42 horas semanales.</td>
+        </tr>
+      }
+    </tfoot>
+  </table>
+</div>
+<div class="text-end">
+  <button
+    type="button"
+    class="btn btn-primary btn-guardar"
+    [disabled]="hayInvalidos() || guardando"
+    (click)="emitirGuardar()">
+    Guardar
+  </button>
+</div>

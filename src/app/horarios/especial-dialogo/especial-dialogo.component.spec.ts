@@ -77,6 +77,15 @@ describe('EspecialDialogoComponent', () => {
     expect(component.guardando).toBeFalse();
   });
 
+  it('guardar_dosVecesMientrasGuarda_llamaUnaVez', () => {
+    crear();
+    llenar();
+    servicio.guardarEspecial.and.returnValue(new Subject<HorarioEspecial>());
+    component.guardar();
+    component.guardar();
+    expect(servicio.guardarEspecial).toHaveBeenCalledTimes(1);
+  });
+
   it('cancelar_dismiss', () => {
     crear();
     const cancelar: HTMLButtonElement = fixture.nativeElement.querySelector('.modal-footer button');

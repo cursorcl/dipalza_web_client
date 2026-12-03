@@ -18,7 +18,6 @@ import { HorarioEspecial, HorarioVendedorFila } from '../models/horarios.models'
   templateUrl: './especiales.component.html'
 })
 export class EspecialesComponent implements OnInit {
-  readonly maxMotivo = 120;
   readonly formatearFecha = formatearFecha;
 
   vendedores: HorarioVendedorFila[] = [];

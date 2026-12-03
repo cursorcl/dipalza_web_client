@@ -58,6 +58,14 @@ describe('FeriadoDialogoComponent', () => {
     expect(component.guardando).toBeFalse();
   });
 
+  it('guardar_dosVecesMientrasGuarda_llamaUnaVez', () => {
+    llenar();
+    servicio.guardarFeriado.and.returnValue(new Subject<Feriado>());
+    component.guardar();
+    component.guardar();
+    expect(servicio.guardarFeriado).toHaveBeenCalledTimes(1);
+  });
+
   it('cancelar_dismiss', () => {
     const cancelar: HTMLButtonElement = fixture.nativeElement.querySelector('.modal-footer button');
     cancelar.click();

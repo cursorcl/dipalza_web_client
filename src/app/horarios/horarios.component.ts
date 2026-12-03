@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 
+import { EspecialesComponent } from './especiales/especiales.component';
 import { FeriadosComponent } from './feriados/feriados.component';
 import { HorarioBaseComponent } from './horario-base/horario-base.component';
 import { HorarioVendedoresComponent } from './horario-vendedores/horario-vendedores.component';
@@ -9,7 +10,7 @@ import { HorarioVendedoresComponent } from './horario-vendedores/horario-vendedo
 /** Consola admin de horarios y jornadas de los vendedores. */
 @Component({
   selector: 'app-horarios',
-  imports: [RouterLink, NgbNavModule, HorarioBaseComponent, HorarioVendedoresComponent, FeriadosComponent],
+  imports: [RouterLink, NgbNavModule, HorarioBaseComponent, HorarioVendedoresComponent, FeriadosComponent, EspecialesComponent],
   templateUrl: './horarios.component.html',
   styleUrl: './horarios.component.scss'
 })

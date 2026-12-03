@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { Subject, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 
+import { EspecialDialogoComponent } from '../especial-dialogo/especial-dialogo.component';
 import { HorariosService } from '../horarios.service';
 import { HorarioEspecial, HorarioVendedorFila } from '../models/horarios.models';
 import { esperarTabla, escribirBusqueda } from '../tabla-testing.spec';
@@ -12,6 +14,7 @@ describe('EspecialesComponent', () => {
   let component: EspecialesComponent;
   let servicio: jasmine.SpyObj<HorariosService>;
   let swal: jasmine.Spy;
+  let modales: jasmine.SpyObj<NgbModal>;
 
   const vendedores: HorarioVendedorFila[] = [
     { codigo: '001', tipo: 'V', nombre: 'Ana Pérez', usaBase: true, minutosSemana: 2520 },
@@ -44,10 +47,14 @@ describe('EspecialesComponent', () => {
     servicio.guardarEspecial.and.callFake(e => of(e));
     servicio.quitarEspecial.and.returnValue(of(undefined));
     swal = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as never);
+    modales = jasmine.createSpyObj<NgbModal>('NgbModal', ['open']);
 
     await TestBed.configureTestingModule({
       imports: [EspecialesComponent],
-      providers: [{ provide: HorariosService, useValue: servicio }]
+      providers: [
+        { provide: HorariosService, useValue: servicio },
+        { provide: NgbModal, useValue: modales }
+      ]
     }).compileComponents();
   });
 
@@ -123,70 +130,49 @@ describe('EspecialesComponent', () => {
     expect(component.especiales).toEqual([especiales[1]]);
   });
 
-  function llenarForm(): void {
-    component.formVendedor = vendedores[0];
-    component.formFecha = '2026-12-15';
-    component.formTrabaja = true;
-    component.formEntrada = '09:00';
-    component.formSalida = '15:00';
-    component.formMotivo = '  Feria ';
+  function abrirDialogo(resultado: Promise<HorarioEspecial>): { componentInstance: Record<string, unknown> } {
+    const ref = { componentInstance: {} as Record<string, unknown>, result: resultado };
+    modales.open.and.returnValue(ref as never);
+    return ref;
   }
 
-  it('guardar_tramoInvalido_noLlama', () => {
+  it('agregar_abreDialogo', () => {
     crear();
-    llenarForm();
-    component.formSalida = '09:30';
-    expect(component.puedeGuardar).toBeFalse();
-    component.guardar();
-    expect(servicio.guardarEspecial).not.toHaveBeenCalled();
+    const ref = abrirDialogo(new Promise<HorarioEspecial>(() => undefined));
+    component.agregar();
+    expect(modales.open).toHaveBeenCalledTimes(1);
+    expect(modales.open.calls.first().args[0]).toBe(EspecialDialogoComponent);
+    expect(modales.open.calls.first().args[1]).toEqual(
+      jasmine.objectContaining({ size: 'lg', backdrop: 'static', keyboard: false }));
+    expect(ref.componentInstance['vendedores']).toEqual(vendedores);
+    expect(ref.componentInstance['especial']).toBeUndefined();
   });
 
-  it('guardar_valido_enviaCuerpoYRecarga', () => {
+  it('editar_abreDialogoConDatos', () => {
     crear();
-    llenarForm();
+    const ref = abrirDialogo(new Promise<HorarioEspecial>(() => undefined));
+    component.editar(especiales[0]);
+    expect(modales.open).toHaveBeenCalledTimes(1);
+    expect(ref.componentInstance['especial']).toBe(especiales[0]);
+    expect(ref.componentInstance['vendedores']).toEqual(vendedores);
+  });
+
+  it('cerradoConResultado_recarga', async () => {
+    crear();
+    abrirDialogo(Promise.resolve(especiales[0]));
     servicio.listarEspeciales.calls.reset();
-    component.guardar();
-    expect(servicio.guardarEspecial).toHaveBeenCalledOnceWith({
-      codigo: '001', tipo: 'V', fecha: '2026-12-15', trabaja: true, entrada: '09:00', salida: '15:00', motivo: 'Feria'
-    });
+    component.agregar();
+    await fixture.whenStable();
     expect(servicio.listarEspeciales).toHaveBeenCalledTimes(1);
   });
 
-  it('guardar_noTrabaja_enviaHorasNull', () => {
+  it('descartado_noRecarga', async () => {
     crear();
-    llenarForm();
-    component.formTrabaja = false;
-    component.formMotivo = '';
-    component.guardar();
-    expect(servicio.guardarEspecial).toHaveBeenCalledOnceWith({
-      codigo: '001', tipo: 'V', fecha: '2026-12-15', trabaja: false, entrada: null, salida: null, motivo: null
-    });
-  });
-
-  it('guardar_errorServer_muestraMensaje', () => {
-    crear();
-    llenarForm();
-    servicio.guardarEspecial.and.returnValue(throwError(() => ({ error: { message: 'Mal horario' } })));
-    component.guardar();
-    const toast = swal.calls.mostRecent().args[0] as { icon?: string; title?: string };
-    expect(toast.icon).toBe('error');
-    expect(toast.title).toBe('Mal horario');
-    expect(component.ocupado).toBeFalse();
-  });
-
-  it('editar_bloqueaVendedorYFecha', async () => {
-    crear();
+    abrirDialogo(Promise.reject(undefined));
+    servicio.listarEspeciales.calls.reset();
     component.editar(especiales[0]);
-    fixture.detectChanges();
     await fixture.whenStable();
-    expect(component.editando).toBeTrue();
-    expect(component.formVendedor?.codigo).toBe('001');
-    expect(component.formFecha).toBe('2026-12-10');
-    expect(component.formEntrada).toBe('09:00');
-    const sel = fixture.nativeElement.querySelector('#vendedorEspecial') as HTMLSelectElement;
-    const fecha = fixture.nativeElement.querySelector('#fechaEspecial') as HTMLInputElement;
-    expect(sel.disabled).toBeTrue();
-    expect(fecha.disabled).toBeTrue();
+    expect(servicio.listarEspeciales).not.toHaveBeenCalled();
   });
 
   it('quitar_confirmado_llamaYRecarga', async () => {
@@ -195,41 +181,6 @@ describe('EspecialesComponent', () => {
     await component.quitar(especiales[0]);
     expect(servicio.quitarEspecial).toHaveBeenCalledOnceWith('001', 'V', '2026-12-10');
     expect(servicio.listarEspeciales).toHaveBeenCalledTimes(1);
-  });
-
-  it('formulario_alAbrir_sinError', () => {
-    crear();
-    expect(component.tramoOk).toBeTrue();
-    expect(component.formEntrada).toBe('09:00');
-    expect(component.formSalida).toBe('18:24');
-    expect(fixture.nativeElement.querySelector('.text-danger')).toBeNull();
-  });
-
-  it('cambiarTrabaja_sinHoras_cargaHorasBase', () => {
-    crear();
-    component.formTrabaja = false;
-    component.formEntrada = '';
-    component.formSalida = '';
-    component.cambiarTrabaja(true);
-    expect(component.formEntrada).toBe('09:00');
-    expect(component.formSalida).toBe('18:24');
-  });
-
-  it('quitar_filaEnEdicion_limpiaFormulario', async () => {
-    crear();
-    component.editar(especiales[0]);
-    await component.quitar(especiales[0]);
-    expect(component.editando).toBeFalse();
-    expect(component.formVendedor).toBeNull();
-    expect(component.formFecha).toBe('');
-  });
-
-  it('quitar_otraFila_noTocaElFormulario', async () => {
-    crear();
-    component.editar(especiales[0]);
-    await component.quitar(especiales[1]);
-    expect(component.editando).toBeTrue();
-    expect(component.formFecha).toBe('2026-12-10');
   });
 
   it('cargar_conError_vaciaLaLista', () => {

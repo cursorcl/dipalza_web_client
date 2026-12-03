@@ -14,6 +14,9 @@
           <option [ngValue]="a">{{ a }}</option>
         }
       </select>
+      <button type="button" class="btn btn-outline-primary" [disabled]="ocupado" (click)="agregar()">
+        Agregar feriado
+      </button>
       <button type="button" class="btn btn-primary" [disabled]="ocupado" (click)="importar()">
         Importar feriados de {{ anio }}
       </button>
@@ -56,23 +59,3 @@
     </ng-template>
   </ngx-datatable-column>
 </ngx-datatable>
-
-<div class="card mt-3">
-  <div class="card-body">
-    <h6>Agregar feriado</h6>
-    <form class="row g-2 align-items-end" (ngSubmit)="agregar()">
-      <div class="col-auto">
-        <label for="fechaFeriado" class="form-label mb-0">Fecha</label>
-        <input id="fechaFeriado" name="fecha" type="date" class="form-control" [(ngModel)]="nuevaFecha" required>
-      </div>
-      <div class="col-md-5">
-        <label for="descripcionFeriado" class="form-label mb-0">Descripción</label>
-        <input id="descripcionFeriado" name="descripcion" type="text" class="form-control"
-               [(ngModel)]="nuevaDescripcion" [maxlength]="maxDescripcion" required>
-      </div>
-      <div class="col-auto">
-        <button type="submit" class="btn btn-primary" [disabled]="!puedeAgregar || ocupado">Agregar</button>
-      </div>
-    </form>
-  </div>
-</div>

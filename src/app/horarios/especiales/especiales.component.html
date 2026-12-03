@@ -29,6 +29,9 @@
              placeholder="Vendedor o motivo" (input)="updateFilter($event)">
     </div>
   </div>
+  <div class="col-sm-auto ms-auto">
+    <button type="button" class="btn btn-primary" [disabled]="ocupado" (click)="agregar()">Agregar horario especial</button>
+  </div>
 </div>
 
 <ngx-datatable #table class="material" [rows]="rows" [loadingIndicator]="cargando" columnMode="force"
@@ -71,56 +74,3 @@
     </ng-template>
   </ngx-datatable-column>
 </ngx-datatable>
-
-<div class="card mt-3">
-  <div class="card-body">
-    <h6>{{ editando ? 'Editar horario especial' : 'Agregar horario especial' }}</h6>
-    <form class="row g-2 align-items-end" (ngSubmit)="guardar()">
-      <div class="col-md-3">
-        <label for="vendedorEspecial" class="form-label mb-0">Vendedor</label>
-        <select id="vendedorEspecial" name="vendedor" class="form-select" [(ngModel)]="formVendedor"
-                [disabled]="editando" required>
-          <option [ngValue]="null" disabled>Seleccione…</option>
-          @for (v of vendedores; track v.codigo + '|' + v.tipo) {
-            <option [ngValue]="v">{{ v.nombre }}</option>
-          }
-        </select>
-      </div>
-      <div class="col-auto">
-        <label for="fechaEspecial" class="form-label mb-0">Fecha</label>
-        <input id="fechaEspecial" name="fecha" type="date" class="form-control" [(ngModel)]="formFecha"
-               [disabled]="editando" required>
-      </div>
-      <div class="col-auto">
-        <div class="form-check mb-2">
-          <input id="trabajaEspecial" name="trabaja" type="checkbox" class="form-check-input" [ngModel]="formTrabaja" (ngModelChange)="cambiarTrabaja($event)">
-          <label for="trabajaEspecial" class="form-check-label">Trabaja</label>
-        </div>
-      </div>
-      <div class="col-auto">
-        <label for="entradaEspecial" class="form-label mb-0">Entrada</label>
-        <input id="entradaEspecial" name="entrada" type="time" class="form-control" [(ngModel)]="formEntrada"
-               [disabled]="!formTrabaja" [class.is-invalid]="!tramoOk">
-      </div>
-      <div class="col-auto">
-        <label for="salidaEspecial" class="form-label mb-0">Salida</label>
-        <input id="salidaEspecial" name="salida" type="time" class="form-control" [(ngModel)]="formSalida"
-               [disabled]="!formTrabaja" [class.is-invalid]="!tramoOk">
-      </div>
-      <div class="col-md-3">
-        <label for="motivoEspecial" class="form-label mb-0">Motivo (opcional)</label>
-        <input id="motivoEspecial" name="motivo" type="text" class="form-control" [(ngModel)]="formMotivo"
-               [maxlength]="maxMotivo">
-      </div>
-      <div class="col-auto">
-        <button type="submit" class="btn btn-primary" [disabled]="!puedeGuardar || ocupado">Guardar</button>
-        @if (editando) {
-          <button type="button" class="btn btn-link" (click)="cancelarEdicion()">Cancelar</button>
-        }
-      </div>
-      @if (!tramoOk) {
-        <div class="col-12 text-danger small">La hora de salida debe ser al menos 1 hora posterior a la de entrada.</div>
-      }
-    </form>
-  </div>
-</div>

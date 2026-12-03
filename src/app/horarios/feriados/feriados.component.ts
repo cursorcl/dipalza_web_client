@@ -1,11 +1,13 @@
 import { Component, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { mensajeError, mostrarAvisoToast, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
 import { formatearFecha, nombreDiaSemana, textoOrigen } from '../formato-horarios';
+import { FeriadoDialogoComponent } from '../feriado-dialogo/feriado-dialogo.component';
 import { HorariosService } from '../horarios.service';
 import { Feriado } from '../models/horarios.models';
 
@@ -27,15 +29,13 @@ export class FeriadosComponent implements OnInit {
   @ViewChild('table') table?: DatatableComponent;
   cargando = true;
   ocupado = false;
-  nuevaFecha = '';
-  nuevaDescripcion = '';
-  readonly maxDescripcion = 80;
 
   readonly formatearFecha = formatearFecha;
   readonly nombreDiaSemana = nombreDiaSemana;
   readonly textoOrigen = textoOrigen;
 
   private servicio = inject(HorariosService);
+  private modalService = inject(NgbModal);
   private cargaActual?: Subscription;
 
   constructor() {
@@ -71,23 +71,14 @@ export class FeriadosComponent implements OnInit {
     this.cargar();
   }
 
-  get puedeAgregar(): boolean {
-    const d = this.nuevaDescripcion.trim();
-    return !!this.nuevaFecha && d.length > 0 && d.length <= this.maxDescripcion;
-  }
-
   agregar(): void {
-    if (!this.puedeAgregar) {
-      return;
-    }
-    const fecha = this.nuevaFecha;
-    this.ocupado = true;
-    this.servicio.guardarFeriado(fecha, this.nuevaDescripcion.trim()).subscribe({
-      next: () => {
-        this.ocupado = false;
-        this.nuevaDescripcion = '';
-        mostrarExitoToast('Feriado guardado');
-        const anioFecha = Number(fecha.substring(0, 4));
+    const modalRef = this.modalService.open(FeriadoDialogoComponent, {
+      backdrop: 'static',
+      keyboard: false
+    });
+    modalRef.result.then(
+      (feriado: Feriado) => {
+        const anioFecha = Number(feriado.fecha.substring(0, 4));
         if (anioFecha && anioFecha !== this.anio) {
           this.anio = anioFecha;
           if (!this.anios.includes(anioFecha)) {
@@ -97,11 +88,8 @@ export class FeriadosComponent implements OnInit {
         }
         this.cargar();
       },
-      error: err => {
-        this.ocupado = false;
-        mostrarErrorToast(mensajeError(err, 'No se pudo guardar el feriado'));
-      }
-    });
+      () => { /* descartado: sin cambios */ }
+    );
   }
 
   importar(): void {

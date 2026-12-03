@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { Subject, of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 
+import { FeriadoDialogoComponent } from '../feriado-dialogo/feriado-dialogo.component';
 import { HorariosService } from '../horarios.service';
 import { Feriado } from '../models/horarios.models';
 import { esperarTabla, escribirBusqueda } from '../tabla-testing.spec';
@@ -12,6 +14,7 @@ describe('FeriadosComponent', () => {
   let component: FeriadosComponent;
   let servicio: jasmine.SpyObj<HorariosService>;
   let swal: jasmine.Spy;
+  let modales: jasmine.SpyObj<NgbModal>;
   const anioActual = new Date().getFullYear();
 
   const feriados: Feriado[] = [
@@ -27,10 +30,14 @@ describe('FeriadosComponent', () => {
     servicio.guardarFeriado.and.returnValue(of(feriados[0]));
     servicio.quitarFeriado.and.returnValue(of(undefined));
     swal = spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as never);
+    modales = jasmine.createSpyObj<NgbModal>('NgbModal', ['open']);
 
     await TestBed.configureTestingModule({
       imports: [FeriadosComponent],
-      providers: [{ provide: HorariosService, useValue: servicio }]
+      providers: [
+        { provide: HorariosService, useValue: servicio },
+        { provide: NgbModal, useValue: modales }
+      ]
     }).compileComponents();
 
     fixture = TestBed.createComponent(FeriadosComponent);
@@ -87,21 +94,50 @@ describe('FeriadosComponent', () => {
     expect(component.feriados).toEqual(delNuevo);
   });
 
-  it('agregar_sinDescripcion_noLlama', () => {
-    component.nuevaFecha = `${anioActual}-06-01`;
-    component.nuevaDescripcion = '   ';
+  function abrirDialogo(resultado: Promise<Feriado>): void {
+    modales.open.and.returnValue({ componentInstance: {}, result: resultado } as never);
+  }
+
+  it('agregar_abreDialogo', () => {
+    abrirDialogo(new Promise<Feriado>(() => undefined));
     component.agregar();
-    expect(servicio.guardarFeriado).not.toHaveBeenCalled();
+    expect(modales.open).toHaveBeenCalledTimes(1);
+    expect(modales.open.calls.first().args[0]).toBe(FeriadoDialogoComponent);
+    expect(modales.open.calls.first().args[1]).toEqual(jasmine.objectContaining({ backdrop: 'static', keyboard: false }));
   });
 
-  it('agregar_ok_recarga', () => {
+  it('agregar_botonAbreDialogo', () => {
+    abrirDialogo(new Promise<Feriado>(() => undefined));
+    const boton = Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find(b => b.textContent!.includes('Agregar feriado'))!;
+    boton.click();
+    expect(modales.open).toHaveBeenCalledTimes(1);
+  });
+
+  it('cerradoConResultado_recarga', async () => {
+    abrirDialogo(Promise.resolve({ fecha: `${anioActual}-06-01`, descripcion: 'Local', origen: 'MANUAL' }));
     servicio.listarFeriados.calls.reset();
-    component.nuevaFecha = `${anioActual}-06-01`;
-    component.nuevaDescripcion = ' Feriado local ';
     component.agregar();
-    expect(servicio.guardarFeriado).toHaveBeenCalledOnceWith(`${anioActual}-06-01`, 'Feriado local');
-    expect(servicio.listarFeriados).toHaveBeenCalledTimes(1);
-    expect(component.nuevaDescripcion).toBe('');
+    await fixture.whenStable();
+    expect(servicio.listarFeriados).toHaveBeenCalledOnceWith(anioActual);
+  });
+
+  it('cerradoConResultado_fechaDeOtroAnio_cambiaAlAnioDeLaFecha', async () => {
+    abrirDialogo(Promise.resolve({ fecha: `${anioActual + 3}-01-01`, descripcion: 'Año nuevo', origen: 'MANUAL' }));
+    servicio.listarFeriados.calls.reset();
+    component.agregar();
+    await fixture.whenStable();
+    expect(component.anio).toBe(anioActual + 3);
+    expect(component.anios).toContain(anioActual + 3);
+    expect(servicio.listarFeriados).toHaveBeenCalledOnceWith(anioActual + 3);
+  });
+
+  it('descartado_noRecarga', async () => {
+    abrirDialogo(Promise.reject(undefined));
+    servicio.listarFeriados.calls.reset();
+    component.agregar();
+    await fixture.whenStable();
+    expect(servicio.listarFeriados).not.toHaveBeenCalled();
   });
 
   it('importar_agregados_muestraCantidad', () => {
@@ -135,15 +171,6 @@ describe('FeriadosComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect((fixture.nativeElement.querySelector('#anioFeriados') as HTMLSelectElement).disabled).toBeTrue();
-  });
-
-  it('agregar_fechaDeOtroAnio_cambiaAlAnioDeLaFecha', () => {
-    servicio.listarFeriados.calls.reset();
-    component.nuevaFecha = `${anioActual + 1}-01-01`;
-    component.nuevaDescripcion = 'Año nuevo';
-    component.agregar();
-    expect(component.anio).toBe(anioActual + 1);
-    expect(servicio.listarFeriados).toHaveBeenCalledOnceWith(anioActual + 1);
   });
 
   it('cargar_conError_vaciaLaLista', () => {

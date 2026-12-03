@@ -1,11 +1,13 @@
 import { Component, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 
-import { mensajeError, mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
-import { HORARIO_BASE_ENTRADA, HORARIO_BASE_SALIDA, fechaLocal, formatearFecha, tramoValido } from '../formato-horarios';
+import { mensajeError, mostrarErrorToast } from '../../usuarios/toast.util';
+import { fechaLocal, formatearFecha } from '../formato-horarios';
+import { EspecialDialogoComponent } from '../especial-dialogo/especial-dialogo.component';
 import { HorariosService } from '../horarios.service';
 import { HorarioEspecial, HorarioVendedorFila } from '../models/horarios.models';
 
@@ -34,15 +36,8 @@ export class EspecialesComponent implements OnInit {
   hasta = '';
   filtroVendedor: HorarioVendedorFila | null = null;
 
-  editando = false;
-  formVendedor: HorarioVendedorFila | null = null;
-  formFecha = '';
-  formTrabaja = true;
-  formEntrada = HORARIO_BASE_ENTRADA;
-  formSalida = HORARIO_BASE_SALIDA;
-  formMotivo = '';
-
   private servicio = inject(HorariosService);
+  private modalService = inject(NgbModal);
   private cargaActual?: Subscription;
 
   constructor() {
@@ -102,69 +97,26 @@ export class EspecialesComponent implements OnInit {
     return e.trabaja ? `${e.entrada}–${e.salida}` : 'No trabaja';
   }
 
-  get tramoOk(): boolean {
-    return tramoValido({
-      diaSemana: 1,
-      trabaja: this.formTrabaja,
-      entrada: this.formEntrada || null,
-      salida: this.formSalida || null
-    });
-  }
-
-  get puedeGuardar(): boolean {
-    return !!this.formVendedor && !!this.formFecha && this.tramoOk && this.formMotivo.trim().length <= this.maxMotivo;
-  }
-
-  cambiarTrabaja(valor: boolean): void {
-    this.formTrabaja = valor;
-    if (valor && !this.formEntrada && !this.formSalida) {
-      this.formEntrada = HORARIO_BASE_ENTRADA;
-      this.formSalida = HORARIO_BASE_SALIDA;
-    }
+  agregar(): void {
+    this.abrirDialogo();
   }
 
   editar(e: HorarioEspecial): void {
-    this.editando = true;
-    this.formVendedor = this.vendedores.find(v => v.codigo === e.codigo && v.tipo === e.tipo)
-      ?? { codigo: e.codigo, tipo: e.tipo, nombre: e.codigo, usaBase: true, minutosSemana: 0 };
-    this.formFecha = e.fecha;
-    this.formTrabaja = e.trabaja;
-    this.formEntrada = e.entrada ?? '';
-    this.formSalida = e.salida ?? '';
-    this.formMotivo = e.motivo ?? '';
+    this.abrirDialogo(e);
   }
 
-  cancelarEdicion(): void {
-    this.limpiarFormulario();
-  }
-
-  guardar(): void {
-    if (!this.puedeGuardar || this.ocupado || !this.formVendedor) {
-      return;
-    }
-    const motivo = this.formMotivo.trim();
-    const cuerpo: HorarioEspecial = {
-      codigo: this.formVendedor.codigo,
-      tipo: this.formVendedor.tipo,
-      fecha: this.formFecha,
-      trabaja: this.formTrabaja,
-      entrada: this.formTrabaja ? this.formEntrada || null : null,
-      salida: this.formTrabaja ? this.formSalida || null : null,
-      motivo: motivo || null
-    };
-    this.ocupado = true;
-    this.servicio.guardarEspecial(cuerpo).subscribe({
-      next: () => {
-        this.ocupado = false;
-        mostrarExitoToast('Horario especial guardado');
-        this.limpiarFormulario();
-        this.cargar();
-      },
-      error: err => {
-        this.ocupado = false;
-        mostrarErrorToast(mensajeError(err, 'No se pudo guardar el horario especial'));
-      }
+  private abrirDialogo(especial?: HorarioEspecial): void {
+    const modalRef = this.modalService.open(EspecialDialogoComponent, {
+      size: 'lg',
+      backdrop: 'static',
+      keyboard: false
     });
+    modalRef.componentInstance.vendedores = this.vendedores;
+    modalRef.componentInstance.especial = especial;
+    modalRef.result.then(
+      () => this.cargar(),
+      () => { /* descartado: sin cambios */ }
+    );
   }
 
   async quitar(e: HorarioEspecial): Promise<void> {
@@ -182,10 +134,6 @@ export class EspecialesComponent implements OnInit {
     this.servicio.quitarEspecial(e.codigo, e.tipo, e.fecha).subscribe({
       next: () => {
         this.ocupado = false;
-        if (this.editando && this.formVendedor?.codigo === e.codigo && this.formVendedor.tipo === e.tipo
-          && this.formFecha === e.fecha) {
-          this.limpiarFormulario();
-        }
         this.cargar();
       },
       error: err => {
@@ -193,16 +141,6 @@ export class EspecialesComponent implements OnInit {
         mostrarErrorToast(mensajeError(err, 'No se pudo quitar el horario especial'));
       }
     });
-  }
-
-  private limpiarFormulario(): void {
-    this.editando = false;
-    this.formVendedor = null;
-    this.formFecha = '';
-    this.formTrabaja = true;
-    this.formEntrada = HORARIO_BASE_ENTRADA;
-    this.formSalida = HORARIO_BASE_SALIDA;
-    this.formMotivo = '';
   }
 
   private cargar(): void {

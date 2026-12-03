@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 
+import { escribirBusqueda, esperarTabla } from '../horarios/tabla-testing.spec';
 import { RutasConduccionComponent } from './rutas-conduccion.component';
 import { Conduccion, RutaConduccion, RutasConduccionService } from './rutas-conduccion.service';
 
@@ -46,8 +47,9 @@ describe('RutasConduccionComponent', () => {
     fixture.detectChanges();
   });
 
-  it('muestra una fila por ruta con el valor en CLP y resalta la ruta sin conducción', () => {
-    const filas: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+  it('muestra una fila por ruta con el valor en CLP y resalta la ruta sin conducción', async () => {
+    await esperarTabla(fixture);
+    const filas: HTMLElement[] = Array.from(fixture.nativeElement.querySelectorAll('datatable-body-row'));
     expect(filas.length).toBe(2);
     expect(filas[0].textContent).toContain('$3.500');
     expect(filas[0].classList).not.toContain('sin-conduccion');
@@ -55,13 +57,33 @@ describe('RutasConduccionComponent', () => {
     expect(component.porDefecto).toBe('C1');
   });
 
-  it('los selectores muestran solo el código de cada conducción', () => {
+  it('los selectores muestran solo el código de cada conducción', async () => {
+    await esperarTabla(fixture);
     const opciones = (sel: string) => Array.from(fixture.nativeElement.querySelectorAll(`${sel} option`) as NodeListOf<HTMLOptionElement>)
       .map(o => o.textContent!.trim());
     const esperadas = ['— sin conducción —', 'C1', 'C2'];
 
     expect(opciones('#conduccion-por-defecto')).toEqual(esperadas);
-    expect(opciones('tbody tr:first-child select')).toEqual(esperadas);
+    expect(opciones('select[aria-label="Conducción de la ruta R01"]')).toEqual(esperadas);
+  });
+
+  it('filtro_buscar_reduceFilas', () => {
+    expect(component.rows.length).toBe(2);
+    escribirBusqueda(fixture, '#buscarRutas', 'r12');
+    expect(component.rows.length).toBe(1);
+    expect(component.rows[0].codigo).toBe('R12');
+    escribirBusqueda(fixture, '#buscarRutas', 'cent');
+    expect(component.rows.length).toBe(1);
+    expect(component.rows[0].codigo).toBe('R01');
+    escribirBusqueda(fixture, '#buscarRutas', '');
+    expect(component.rows.length).toBe(2);
+    expect(component.rutas.length).toBe(2);
+  });
+
+  it('filtro_reiniciaPagina', () => {
+    component.table!.offset = 3;
+    escribirBusqueda(fixture, '#buscarRutas', 'r12');
+    expect(component.table!.offset).toBe(0);
   });
 
   it('sin ventas pendientes asigna sin pedir confirmación', async () => {

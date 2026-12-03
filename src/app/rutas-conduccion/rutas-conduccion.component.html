@@ -32,44 +32,49 @@
                     afecta también a sus ventas aún no facturadas.
                 </p>
 
-                @if (cargando) {
-                    <p class="text-muted">Cargando…</p>
-                } @else {
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle">
-                            <thead>
-                                <tr>
-                                    <th scope="col">Ruta</th>
-                                    <th scope="col">Descripción</th>
-                                    <th scope="col">Conducción</th>
-                                    <th scope="col" class="text-end">Valor</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @for (ruta of rutas; track ruta.codigo) {
-                                    <tr [class.sin-conduccion]="!ruta.codigoConduccion">
-                                        <td>{{ ruta.codigo }}</td>
-                                        <td>{{ ruta.descripcion }}</td>
-                                        <td>
-                                            <select class="form-select form-select-sm" #sel
-                                                    [attr.aria-label]="'Conducción de la ruta ' + ruta.codigo"
-                                                    [disabled]="guardando.has(ruta.codigo)"
-                                                    (change)="cambiarConduccion(ruta, sel)">
-                                                <option value="" [selected]="!ruta.codigoConduccion">— sin conducción —</option>
-                                                @for (c of conducciones; track c.codigo) {
-                                                    <option [value]="c.codigo" [selected]="c.codigo === ruta.codigoConduccion">{{ c.codigo }}</option>
-                                                }
-                                            </select>
-                                        </td>
-                                        <td class="text-end">{{ formatearValor(ruta.valorConduccion) }}</td>
-                                    </tr>
-                                } @empty {
-                                    <tr><td colspan="4" class="text-muted">No hay rutas.</td></tr>
-                                }
-                            </tbody>
-                        </table>
+                <div class="form-group row mb-2">
+                    <div class="col-sm-4">
+                        <div class="d-flex">
+                            <label for="buscarRutas" class="col-form-label msr-3">Buscar:</label>
+                            <input id="buscarRutas" name="buscarRutas" type="search" class="form-control" autocomplete="off"
+                                   placeholder="Código o descripción" (input)="updateFilter($event)">
+                        </div>
                     </div>
-                }
+                </div>
+
+                <ngx-datatable #table class="material" [rows]="rows" [loadingIndicator]="cargando" columnMode="force"
+                    [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
+                    [scrollbarH]="scrollBarHorizontal" [reorderable]="reorderable" [rowClass]="claseFila"
+                    [messages]="{ emptyMessage: 'No hay rutas.' }">
+                    <ngx-datatable-column name="Ruta" prop="codigo" headerClass="align-center-header" cellClass="align-center-cell">
+                        <ng-template let-row="row" ngx-datatable-cell-template>
+                            {{ row.codigo }}
+                        </ng-template>
+                    </ngx-datatable-column>
+                    <ngx-datatable-column name="Descripción" prop="descripcion" headerClass="align-center-header">
+                        <ng-template let-row="row" ngx-datatable-cell-template>
+                            {{ row.descripcion }}
+                        </ng-template>
+                    </ngx-datatable-column>
+                    <ngx-datatable-column name="Conducción" [sortable]="false" headerClass="align-center-header">
+                        <ng-template let-row="row" ngx-datatable-cell-template>
+                            <select class="form-select form-select-sm" #sel
+                                    [attr.aria-label]="'Conducción de la ruta ' + row.codigo"
+                                    [disabled]="guardando.has(row.codigo)"
+                                    (change)="cambiarConduccion(row, sel)">
+                                <option value="" [selected]="!row.codigoConduccion">— sin conducción —</option>
+                                @for (c of conducciones; track c.codigo) {
+                                    <option [value]="c.codigo" [selected]="c.codigo === row.codigoConduccion">{{ c.codigo }}</option>
+                                }
+                            </select>
+                        </ng-template>
+                    </ngx-datatable-column>
+                    <ngx-datatable-column name="Valor" prop="valorConduccion" headerClass="align-center-header" cellClass="align-right-cell">
+                        <ng-template let-row="row" ngx-datatable-cell-template>
+                            {{ formatearValor(row.valorConduccion) }}
+                        </ng-template>
+                    </ngx-datatable-column>
+                </ngx-datatable>
             </div>
         </div>
     </div>

@@ -89,3 +89,10 @@ export function nombreDiaSemana(iso: string | null): string {
   // getDay(): 0 = domingo; NOMBRES_DIAS empieza en lunes.
   return NOMBRES_DIAS[(fecha.getDay() + 6) % 7];
 }
+
+/** 'yyyy-MM-dd' con componentes locales (toISOString es UTC y desfasa el día en la tarde-noche de Chile). */
+export function fechaLocal(d: Date): string {
+  const mes = (d.getMonth() + 1).toString().padStart(2, '0');
+  const dia = d.getDate().toString().padStart(2, '0');
+  return `${d.getFullYear()}-${mes}-${dia}`;
+}

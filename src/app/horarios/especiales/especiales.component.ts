@@ -4,16 +4,9 @@ import { Subscription } from 'rxjs';
 import Swal from 'sweetalert2';
 
 import { mostrarErrorToast, mostrarExitoToast } from '../../usuarios/toast.util';
-import { formatearFecha, tramoValido } from '../formato-horarios';
+import { fechaLocal, formatearFecha, tramoValido } from '../formato-horarios';
 import { HorariosService } from '../horarios.service';
 import { HorarioEspecial, HorarioVendedorFila } from '../models/horarios.models';
-
-/** 'yyyy-MM-dd' con componentes locales (toISOString es UTC y desfasa el día en la tarde-noche de Chile). */
-function fechaLocal(d: Date): string {
-  const mes = (d.getMonth() + 1).toString().padStart(2, '0');
-  const dia = d.getDate().toString().padStart(2, '0');
-  return `${d.getFullYear()}-${mes}-${dia}`;
-}
 
 /** Administra los horarios especiales: reemplazan el horario normal de un vendedor en una fecha puntual. */
 @Component({

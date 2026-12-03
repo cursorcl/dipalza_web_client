@@ -1,0 +1,89 @@
+<p class="text-muted">Jornada registrada por cada vendedor frente a su horario programado. La entrada es el primer registro del día y la salida el bloqueo de la app o el cierre automático.</p>
+
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label for="desdeJornadas" class="form-label mb-0">Desde</label>
+    <input id="desdeJornadas" type="date" class="form-control" [(ngModel)]="desde" (ngModelChange)="cambiarRango()"
+           [class.is-invalid]="mostrarErrorRango">
+  </div>
+  <div class="col-auto">
+    <label for="hastaJornadas" class="form-label mb-0">Hasta</label>
+    <input id="hastaJornadas" type="date" class="form-control" [(ngModel)]="hasta" (ngModelChange)="cambiarRango()"
+           [class.is-invalid]="mostrarErrorRango">
+  </div>
+  <div class="col-auto">
+    <label for="vendedorFiltroJornadas" class="form-label mb-0">Vendedor</label>
+    <select id="vendedorFiltroJornadas" class="form-select" [ngModel]="filtroVendedor"
+            (ngModelChange)="cambiarVendedorFiltro($event)">
+      <option [ngValue]="null">Todos</option>
+      @for (v of vendedores; track v.codigo + '|' + v.tipo) {
+        <option [ngValue]="v">{{ v.nombre }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (mostrarErrorRango) {
+  <div class="text-danger small mb-2">El rango debe ser de 1 a 62 días.</div>
+}
+
+@if (cargando) {
+  <p class="text-muted">Cargando…</p>
+} @else {
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Vendedor</th>
+          <th>Programado</th>
+          <th>Entrada</th>
+          <th>Salida</th>
+          <th>Última actividad</th>
+          <th>Horas programadas</th>
+          <th>Horas reales</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of jornadas; track f.codigo + '|' + f.tipo + '|' + f.fecha) {
+          <tr>
+            <td>{{ formatearFecha(f.fecha) }}</td>
+            <td>{{ f.nombre }}</td>
+            <td>
+              {{ textoProgramado(f) }}
+              <div class="small text-muted">{{ textoOrigen(f.origenProgramado) }}</div>
+            </td>
+            <td>
+              @if (estadoJornada(f) === 'SIN_ACTIVIDAD') {
+                <span class="badge bg-secondary">Sin actividad</span>
+              } @else {
+                {{ formatearHora(f.inicio) }}
+              }
+            </td>
+            <td>
+              @if (estadoJornada(f) === 'EN_CURSO') {
+                <span class="badge bg-warning text-dark">En curso / sin término</span>
+              } @else if (estadoJornada(f) === 'COMPLETA') {
+                {{ formatearHora(f.termino) }}
+                <div class="small text-muted">{{ textoOrigen(f.origenTermino) }}</div>
+              } @else {
+                —
+              }
+            </td>
+            <td>{{ formatearHora(f.ultimaActividad) }}</td>
+            <td>{{ formatearMinutos(f.minutosProgramados) }}</td>
+            <td>
+              <span [class.text-danger]="realesBajoLoProgramado(f)">{{ formatearMinutos(f.minutosReales) }}</span>
+              @if (f.algunEventoSinSenal) {
+                <i class="fas fa-exclamation-circle ms-1 text-warning" aria-hidden="true"
+                   title="Algún registro llegó sin señal y se envió después"></i>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="text-muted">No hay jornadas en el rango seleccionado.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

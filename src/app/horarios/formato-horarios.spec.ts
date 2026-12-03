@@ -1,5 +1,5 @@
 import {
-  formatearFecha, formatearHora, formatearMinutos, minutosDia, minutosSemana, textoOrigen, tramoValido,
+  formatearFecha, formatearHora, formatearMinutos, minutosDia, nombreDiaSemana, minutosSemana, textoOrigen, tramoValido,
   COLACION_MINUTOS, LIMITE_SEMANAL_MINUTOS, NOMBRES_DIAS
 } from './formato-horarios';
 import { DiaHorario } from './models/horarios.models';
@@ -75,5 +75,21 @@ describe('formato-horarios', () => {
     expect(textoOrigen('IMPORTADO')).toBe('Importado');
     expect(textoOrigen('MANUAL')).toBe('Manual');
     expect(textoOrigen(null)).toBe('—');
+  });
+});
+
+describe('nombreDiaSemana', () => {
+  it('2026-12-25 es Viernes sin desfase de zona horaria', () => {
+    expect(nombreDiaSemana('2026-12-25')).toBe('Viernes');
+  });
+
+  it('2026-12-27 es Domingo y 2026-12-28 es Lunes', () => {
+    expect(nombreDiaSemana('2026-12-27')).toBe('Domingo');
+    expect(nombreDiaSemana('2026-12-28')).toBe('Lunes');
+  });
+
+  it('fecha vacía o inválida devuelve guion', () => {
+    expect(nombreDiaSemana(null)).toBe('—');
+    expect(nombreDiaSemana('basura')).toBe('—');
   });
 });

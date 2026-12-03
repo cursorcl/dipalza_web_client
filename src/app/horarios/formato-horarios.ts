@@ -75,3 +75,17 @@ export function textoOrigen(valor: string | null): string {
   }
   return ORIGENES[valor] ?? valor;
 }
+
+/**
+ * Nombre del día de la semana de una fecha 'yyyy-MM-dd'. Se construye con componentes locales
+ * (no con new Date('yyyy-MM-dd'), que se interpreta en UTC y en Chile da el día anterior).
+ */
+export function nombreDiaSemana(iso: string | null): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
+  if (!m) {
+    return '—';
+  }
+  const fecha = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  // getDay(): 0 = domingo; NOMBRES_DIAS empieza en lunes.
+  return NOMBRES_DIAS[(fecha.getDay() + 6) % 7];
+}

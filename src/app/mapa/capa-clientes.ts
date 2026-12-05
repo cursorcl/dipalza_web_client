@@ -15,7 +15,8 @@ function formatearFecha(iso: string): string {
 }
 
 export function contenidoPopupCliente(c: ClientePosicionDTO, nombreVendedor: string): string {
-  return `<b>${escaparHtml(c.razon)}</b><br>${escaparHtml(c.direccion)}<br>`
+  const direccion = c.direccion ? `${escaparHtml(c.direccion)}<br>` : '';
+  return `<b>${escaparHtml(c.razon ?? '')}</b><br>${direccion}`
     + `Registrado el ${formatearFecha(c.registradaEn)} por ${escaparHtml(nombreVendedor)}`;
 }
 

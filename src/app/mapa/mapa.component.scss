@@ -138,6 +138,10 @@
     .contador-clientes {
         padding-right: 8px;
         font-size: 12px;
+
+        &.vacio {
+            padding-right: 0;
+        }
     }
 }
 

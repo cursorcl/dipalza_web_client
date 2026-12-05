@@ -976,8 +976,8 @@ describe('MapaComponent', () => {
 
   describe('capa Clientes', () => {
     const urlClientes = `${environment.apiUrl}/clientes/posiciones`;
-    const cliente = (codigo: string, lat: number, lon: number, razon = `Cliente ${codigo}`) => ({
-      rut: `${codigo}-1`, codigo, razon, direccion: 'Calle 1', latitud: lat, longitud: lon, precisionM: 10,
+    const cliente = (codigo: string, lat: number, lon: number, razon: string | null = `Cliente ${codigo}`) => ({
+      rut: `${codigo}-1`, codigo, razon, direccion: 'Calle 1' as string | null, latitud: lat, longitud: lon, precisionM: 10,
       registradaEn: '2026-12-05T09:59:00', codigoVendedorRegistro: '001', tipoVendedorRegistro: '0'
     });
     const respuesta = (total: number, ...posiciones: ReturnType<typeof cliente>[]) => ({ totalClientes: total, posiciones });
@@ -1013,7 +1013,7 @@ describe('MapaComponent', () => {
       component.alternarClientes();
       httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
 
-      const popup = marcadoresClientes()[0].getPopup()!.getContent() as string;
+      const popup = (marcadoresClientes()[0].getPopup()!.getContent() as () => string)();
       expect(popup).toContain('Registrado el 05-12-2026 09:59 por Juan Perez');
     });
 
@@ -1064,6 +1064,61 @@ describe('MapaComponent', () => {
       expect(component.contadorClientes()).toBe('1 de 4 clientes registrados');
     });
 
+    it('clientes_razonYDireccionNulas_dibujaLaCapaCompleta', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarClientes();
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(2,
+        { ...cliente('A', -33.4, -70.6, null), direccion: null },
+        cliente('B', -33.5, -70.7)));
+
+      expect(marcadoresClientes().length).toBe(2);
+      expect(marcadoresClientes()[0].options.title).toBe('A');
+    });
+
+    it('popupCliente_seEvaluaAlAbrir_conElPadronQueLlegoTarde', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarClientes();
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
+      const contenido = () => (marcadoresClientes()[0].getPopup()!.getContent() as () => string)();
+      expect(contenido()).toContain('por 001');
+
+      httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '001', tipo: '0', nombre: 'Juan Perez' }]);
+
+      expect(contenido()).toContain('por Juan Perez');
+    });
+
+    it('clientes_alElegirVendedor_noAjustaLaVista', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarClientes();
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
+      const fit = spyOn((component as any).map, 'fitBounds').and.callThrough();
+
+      seleccionar(httpMock, '001', 'Juan Perez');
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
+      expect(fit.calls.count()).toBe(1); // solo el de la trayectoria
+
+      fit.calls.reset();
+      component.toggleTrayectoria({ codigo: '001', tipo: '0', nombre: 'Juan Perez' });
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
+      expect(fit).toHaveBeenCalled(); // al cerrar la consulta sí ajusta a los clientes
+    });
+
+    it('clientes_cambioSoloDeDia_noRecarga', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarClientes();
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(0));
+      seleccionar(httpMock, '001', 'Juan Perez');
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
+
+      component.abrirHistorial({ vendedorId: '001', vendedorCodigo: '0', vendedorNombre: 'Juan Perez' } as any);
+      httpMock.match(r => r.url.includes('/posicion/historico/resumen') || r.url.includes('resumen'));
+      component.seleccionarFechaHistorial('2026-07-20');
+      httpMock.match(r => r.url === `${environment.apiUrl}/posicion/historico`);
+
+      expect(pedidosClientes(httpMock).length).toBe(0);
+      expect(marcadoresClientes().length).toBe(1);
+    });
+
     it('clientes_error_muestraToast', () => {
       const httpMock = TestBed.inject(HttpTestingController);
       component.alternarClientes();
@@ -1104,6 +1159,20 @@ describe('MapaComponent', () => {
       expect(marcadoresClientes().length).toBe(0);
       expect((component as any).map.hasLayer((component as any).clientesLayer)).toBeFalse();
       pedidosClientes(httpMock);
+    });
+
+    it('el contador role=status vive siempre en el DOM y solo cambia su texto', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      const el = () => fixture.nativeElement.querySelector('.selector-clientes [role="status"]') as HTMLElement;
+      fixture.detectChanges();
+      expect(el()).toBeTruthy();
+      expect(el().textContent!.trim()).toBe('');
+
+      seleccionar(httpMock, '001', 'Juan Perez');
+      component.alternarClientes();
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(5, cliente('A', -33.4, -70.6)));
+      fixture.detectChanges();
+      expect(el().textContent!.trim()).toBe('1 de 5 clientes registrados');
     });
 
     it('el botón Clientes está disponible sin consulta y lleva aria-pressed', () => {

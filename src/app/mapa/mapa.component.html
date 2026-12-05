@@ -34,9 +34,7 @@
       <div class="selector-clientes">
         <button type="button" class="btn btn-sm" [class.btn-primary]="clientesVisibles()" [class.btn-light]="!clientesVisibles()"
           [attr.aria-pressed]="clientesVisibles()" (click)="alternarClientes()">Clientes</button>
-        @if (contadorClientes(); as contador) {
-          <span class="contador-clientes" role="status">{{ contador }}</span>
-        }
+        <span class="contador-clientes" role="status" [class.vacio]="!contadorClientes()">{{ contadorClientes() }}</span>
       </div>
     </div>
     <div class="map-container" #map role="region" aria-label="Mapa de vendedores"></div>

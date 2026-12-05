@@ -381,8 +381,11 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     // Track that this key is the currently desired selection
     this.desiredSelection = key;
 
+    const codigoAnterior = this.consulta()?.codigo;
     this.consulta.set({ codigo: vendedor.codigo, tipo: vendedor.tipo, nombre: vendedor.nombre, fecha });
-    this.cargarClientes();
+    if (codigoAnterior !== vendedor.codigo) {
+      this.cargarClientes(false);
+    }
     if (muestraVentas(this.vista())) {
       this.cargarVentas(this.vista() === 'ventas');
     }
@@ -514,7 +517,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
 
   private limpiarConsulta(): void {
     this.consulta.set(null);
-    this.cargarClientes();
+    this.cargarClientes(true);
     this.ventasLayer.clearLayers();
     this.cambiarVista('recorrido');
   }
@@ -524,7 +527,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     this.clientesVisibles.set(visible);
     this.mostrarCapa(this.clientesLayer, visible);
     if (visible) {
-      this.cargarClientes();
+      this.cargarClientes(true);
     } else {
       this.clientesSolicitud++;
       this.clientesLayer.clearLayers();
@@ -533,7 +536,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   }
 
   /** Con la capa activa, pide los clientes del vendedor consultado (o todos); descarta respuestas viejas. */
-  private cargarClientes(): void {
+  private cargarClientes(ajustarVista: boolean): void {
     if (!this.clientesVisibles()) return;
     const solicitud = ++this.clientesSolicitud;
     const codigo = this.consulta()?.codigo;
@@ -551,12 +554,14 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
           const bounds = L.latLngBounds([]);
           respuesta.posiciones.forEach(c => {
             const latLng = L.latLng(c.latitud, c.longitud);
-            L.marker(latLng, { keyboard: false, title: c.razon, icon: this.createCustomIcon('#2e86c1') })
-              .bindPopup(contenidoPopupCliente(c, nombreVendedorRegistro(this.padronVendedores, c.codigoVendedorRegistro)))
+            L.marker(latLng, { keyboard: false, title: c.razon ?? c.codigo, icon: this.createCustomIcon('#2e86c1') })
+              .bindPopup(() => contenidoPopupCliente(c, nombreVendedorRegistro(this.padronVendedores, c.codigoVendedorRegistro)))
               .addTo(this.clientesLayer);
             bounds.extend(latLng);
           });
-          this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+          if (ajustarVista) {
+            this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+          }
         },
         error: () => {
           if (solicitud === this.clientesSolicitud) {

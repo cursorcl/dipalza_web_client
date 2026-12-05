@@ -27,4 +27,11 @@ describe('capa-clientes', () => {
     expect(html).toContain('&lt;u&gt;V&lt;/u&gt;');
     expect(html).not.toContain('<b>X</b>');
   });
+
+  it('popupCliente_razonYDireccionNulas_noLanza', () => {
+    const html = contenidoPopupCliente(cliente({ razon: null, direccion: null }), 'Juan');
+    expect(html).toContain('Registrado el 05-12-2026 09:59 por Juan');
+    expect(html).not.toContain('null');
+    expect(html).not.toContain('<br><br>');
+  });
 });

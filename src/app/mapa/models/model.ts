@@ -91,8 +91,8 @@ export interface VentaPosicionDTO {
 export interface ClientePosicionDTO {
     rut: string;
     codigo: string;
-    razon: string;
-    direccion: string;
+    razon: string | null;
+    direccion: string | null;
     latitud: number;
     longitud: number;
     precisionM: number | null;

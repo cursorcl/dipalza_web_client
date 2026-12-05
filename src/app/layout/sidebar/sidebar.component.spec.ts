@@ -116,4 +116,12 @@ describe('SidebarComponent', () => {
     setup(true, 'error');
     expect(component.sidebarItems.some(r => r.path === 'ventas/lotes-facturacion')).toBeFalse();
   });
+  it('esRutaExacta: "ventas" solo se marca con coincidencia exacta', () => {
+    setup(true);
+    component.sidebarItems = [{ path: 'ventas' }, { path: 'ventas/ventas-en-curso' }, { path: 'horarios' }] as typeof component.sidebarItems;
+    expect(component.esRutaExacta('ventas')).toBeTrue();
+    expect(component.esRutaExacta('ventas/ventas-en-curso')).toBeFalse();
+    expect(component.esRutaExacta('horarios')).toBeFalse();
+    expect(component.esRutaExacta('')).toBeFalse();
+  });
 });

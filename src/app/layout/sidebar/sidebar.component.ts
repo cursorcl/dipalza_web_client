@@ -115,6 +115,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.routerObj.unsubscribe();
   }
+
+  /**
+   * Un ítem cuya ruta es prefijo de la de otro ítem del menú (p. ej. "ventas" frente a
+   * "ventas/ventas-en-curso") se marca activo solo con coincidencia exacta; si no,
+   * "Ventas por Facturar" quedaría marcado en todas las páginas de ventas.
+   */
+  esRutaExacta(path: string): boolean {
+    return !!path && (this.sidebarItems ?? []).some((otro) => otro.path.startsWith(`${path}/`));
+  }
   initLeftSidebar() {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const _this = this;

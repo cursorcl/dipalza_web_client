@@ -20,9 +20,9 @@
                                    placeholder="Código o descripción" (input)="updateFilter($event)">
                         </div>
                     </div>
-                    <div class="col-sm-auto">
+                    <div class="col-sm-auto ms-auto">
                         <div class="d-flex">
-                            <label for="conduccion-por-defecto" class="col-form-label msr-3 text-nowrap">Conducción por defecto (rutas nuevas):</label>
+                            <label for="conduccion-por-defecto" class="col-form-label msr-3 text-nowrap">Conducción por defecto:</label>
                             <select id="conduccion-por-defecto" class="form-select" #selPorDefecto
                                     [disabled]="cargando" (change)="cambiarPorDefecto(selPorDefecto)">
                                 <option value="" [selected]="!porDefecto">— sin conducción —</option>
@@ -32,7 +32,7 @@
                             </select>
                         </div>
                     </div>
-                    <div class="col-sm-auto ms-auto">
+                    <div class="col-sm-auto">
                         <button type="button" class="btn btn-primary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
                     </div>
                 </div>

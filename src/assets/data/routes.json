@@ -14,8 +14,8 @@
     {
       "path": "",
       "title": "Ventas",
-      "iconType": "",
-      "icon": "",
+      "iconType": "feather",
+      "icon": "shopping-bag",
       "class": "",
       "groupTitle": true,
       "badge": "",
@@ -37,7 +37,7 @@
       "path": "ventas/ventas-en-curso",
       "title": "Ventas en Curso",
       "iconType": "feather",
-      "icon": "file-text",
+      "icon": "shopping-cart",
       "class": "",
       "groupTitle": false,
       "badge": "",
@@ -89,6 +89,28 @@
       "submenu": []
     },
     {
+      "path": "metas",
+      "title": "Metas de Venta",
+      "iconType": "feather",
+      "icon": "target",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "",
+      "title": "Gestión",
+      "iconType": "feather",
+      "icon": "settings",
+      "class": "",
+      "groupTitle": true,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
       "path": "numerados",
       "title": "Productos Numerados",
       "iconType": "feather",
@@ -100,32 +122,10 @@
       "submenu": []
     },
     {
-      "path": "usuarios",
-      "title": "Gestionar Usuarios",
-      "iconType": "feather",
-      "icon": "users",
-      "class": "",
-      "groupTitle": false,
-      "badge": "",
-      "badgeClass": "",
-      "submenu": []
-    },
-    {
       "path": "listas-precio",
       "title": "Listas de Precio",
       "iconType": "feather",
       "icon": "dollar-sign",
-      "class": "",
-      "groupTitle": false,
-      "badge": "",
-      "badgeClass": "",
-      "submenu": []
-    },
-    {
-      "path": "metas",
-      "title": "Metas de Venta",
-      "iconType": "feather",
-      "icon": "target",
       "class": "",
       "groupTitle": false,
       "badge": "",
@@ -148,6 +148,17 @@
       "title": "Horarios",
       "iconType": "feather",
       "icon": "clock",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "usuarios",
+      "title": "Gestionar Usuarios",
+      "iconType": "feather",
+      "icon": "users",
       "class": "",
       "groupTitle": false,
       "badge": "",

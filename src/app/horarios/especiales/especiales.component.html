@@ -1,0 +1,76 @@
+<p class="text-muted">Un horario especial reemplaza el horario normal del vendedor solo en esa fecha, incluso si es feriado.</p>
+
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label for="desdeEspeciales" class="form-label mb-0">Desde</label>
+    <input id="desdeEspeciales" type="date" class="form-control" [(ngModel)]="desde" (ngModelChange)="cambiarRango()">
+  </div>
+  <div class="col-auto">
+    <label for="hastaEspeciales" class="form-label mb-0">Hasta</label>
+    <input id="hastaEspeciales" type="date" class="form-control" [(ngModel)]="hasta" (ngModelChange)="cambiarRango()">
+  </div>
+  <div class="col-auto">
+    <label for="vendedorFiltroEspeciales" class="form-label mb-0">Vendedor</label>
+    <select id="vendedorFiltroEspeciales" class="form-select" [ngModel]="filtroVendedor"
+            (ngModelChange)="cambiarVendedorFiltro($event)">
+      <option [ngValue]="null">Todos</option>
+      @for (v of vendedores; track v.codigo + '|' + v.tipo) {
+        <option [ngValue]="v">{{ v.nombre }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<div class="form-group row mb-2">
+  <div class="col-sm-4">
+    <div class="d-flex">
+      <label for="buscarEspeciales" class="col-form-label msr-3">Buscar:</label>
+      <input id="buscarEspeciales" name="buscarEspeciales" type="search" class="form-control" autocomplete="off"
+             placeholder="Vendedor o motivo" (input)="updateFilter($event)">
+    </div>
+  </div>
+  <div class="col-sm-auto ms-auto">
+    <button type="button" class="btn btn-primary" [disabled]="ocupado" (click)="agregar()">Agregar horario especial</button>
+  </div>
+</div>
+
+<ngx-datatable #table class="material" [rows]="rows" [loadingIndicator]="cargando" columnMode="force"
+  [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
+  [scrollbarH]="scrollBarHorizontal" [reorderable]="reorderable"
+  [messages]="{ emptyMessage: 'No hay horarios especiales en el rango seleccionado.' }">
+  <ngx-datatable-column name="Fecha" prop="fecha" headerClass="align-center-header" cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ formatearFecha(row.fecha) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Vendedor" [sortable]="false" headerClass="align-center-header">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ nombreVendedor(row) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Horario" [sortable]="false" headerClass="align-center-header" cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ textoHorario(row) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Motivo" prop="motivo" headerClass="align-center-header">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ row.motivo }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Acciones" [sortable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      <button type="button" class="msr-2 h-auto tblEditBtn" [disabled]="ocupado" (click)="editar(row)"
+        [attr.aria-label]="'Editar el horario especial de ' + nombreVendedor(row) + ' del ' + formatearFecha(row.fecha)"
+        [title]="'Editar el horario especial de ' + nombreVendedor(row) + ' del ' + formatearFecha(row.fecha)">
+        <i class="fas fa-edit" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="msr-2 h-auto tblDelBtn" [disabled]="ocupado" (click)="quitar(row)"
+        [attr.aria-label]="'Quitar el horario especial de ' + nombreVendedor(row) + ' del ' + formatearFecha(row.fecha)"
+        [title]="'Quitar el horario especial de ' + nombreVendedor(row) + ' del ' + formatearFecha(row.fecha)">
+        <i class="fas fa-trash" aria-hidden="true"></i>
+      </button>
+    </ng-template>
+  </ngx-datatable-column>
+</ngx-datatable>

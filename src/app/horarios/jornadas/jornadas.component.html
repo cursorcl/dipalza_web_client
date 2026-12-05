@@ -1,0 +1,111 @@
+<p class="text-muted">Jornada registrada por cada vendedor frente a su horario programado. La entrada es el primer registro del día y la salida el bloqueo de la app o el cierre automático.</p>
+
+<div class="row g-2 align-items-end mb-3">
+  <div class="col-auto">
+    <label for="desdeJornadas" class="form-label mb-0">Desde</label>
+    <input id="desdeJornadas" type="date" class="form-control" [(ngModel)]="desde" (ngModelChange)="cambiarRango()"
+           [class.is-invalid]="mostrarErrorRango">
+  </div>
+  <div class="col-auto">
+    <label for="hastaJornadas" class="form-label mb-0">Hasta</label>
+    <input id="hastaJornadas" type="date" class="form-control" [(ngModel)]="hasta" (ngModelChange)="cambiarRango()"
+           [class.is-invalid]="mostrarErrorRango">
+  </div>
+  <div class="col-auto">
+    <label for="vendedorFiltroJornadas" class="form-label mb-0">Vendedor</label>
+    <select id="vendedorFiltroJornadas" class="form-select" [ngModel]="filtroVendedor"
+            (ngModelChange)="cambiarVendedorFiltro($event)">
+      <option [ngValue]="null">Todos</option>
+      @for (v of vendedores; track v.codigo + '|' + v.tipo) {
+        <option [ngValue]="v">{{ v.nombre }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (mostrarErrorRango) {
+  <div class="text-danger small mb-2">El rango debe ser de 1 a 62 días.</div>
+}
+
+<div class="form-group row mb-2">
+  <div class="col-sm-4">
+    <div class="d-flex">
+      <label for="buscarJornadas" class="col-form-label msr-3">Buscar:</label>
+      <input id="buscarJornadas" name="buscarJornadas" type="search" class="form-control" autocomplete="off"
+             placeholder="Vendedor" (input)="updateFilter($event)">
+    </div>
+  </div>
+</div>
+
+<ngx-datatable #table class="material" [rows]="rows" [loadingIndicator]="cargando" columnMode="force"
+  [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
+  [scrollbarH]="scrollBarHorizontal" [reorderable]="reorderable"
+  [messages]="{ emptyMessage: 'No hay jornadas en el rango seleccionado.' }">
+  <ngx-datatable-column name="Fecha" prop="fecha" headerClass="align-center-header" cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ formatearFecha(row.fecha) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Vendedor" prop="nombre" headerClass="align-center-header">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ row.nombre }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Programado" [sortable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      <div>
+        {{ textoProgramado(row) }}
+        <div class="small text-muted">{{ textoOrigen(row.origenProgramado) }}</div>
+      </div>
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Entrada" [sortable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      @if (estadoJornada(row) === 'SIN_ACTIVIDAD') {
+        <span class="badge bg-secondary">Sin actividad</span>
+      } @else {
+        {{ formatearHora(row.inicio) }}
+      }
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Salida" [sortable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      @if (estadoJornada(row) === 'EN_CURSO') {
+        <span class="badge bg-warning text-dark">En curso / sin término</span>
+      } @else if (estadoJornada(row) === 'COMPLETA') {
+        <div>
+          {{ formatearHora(row.termino) }}
+          <div class="small text-muted">{{ textoOrigen(row.origenTermino) }}</div>
+        </div>
+      } @else {
+        —
+      }
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Última actividad" [sortable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ formatearHora(row.ultimaActividad) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Horas programadas" prop="minutosProgramados" headerClass="align-center-header"
+    cellClass="align-right-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ formatearMinutos(row.minutosProgramados) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Horas reales" prop="minutosReales" headerClass="align-center-header"
+    cellClass="align-right-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      <span [class.text-danger]="realesBajoLoProgramado(row)">{{ formatearMinutos(row.minutosReales) }}</span>
+      @if (row.algunEventoSinSenal) {
+        <i class="fas fa-exclamation-circle ms-1 text-warning" aria-hidden="true"
+           title="Algún registro llegó sin señal y se envió después"></i>
+        <span class="visually-hidden">Algún registro llegó sin señal y se envió después</span>
+      }
+    </ng-template>
+  </ngx-datatable-column>
+</ngx-datatable>

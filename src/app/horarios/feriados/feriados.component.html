@@ -1,0 +1,61 @@
+<div class="form-group row mb-2">
+  <div class="col-sm-4">
+    <div class="d-flex">
+      <label for="buscarFeriados" class="col-form-label msr-3">Buscar:</label>
+      <input id="buscarFeriados" name="buscarFeriados" type="search" class="form-control" autocomplete="off"
+             placeholder="Descripción" (input)="updateFilter($event)">
+    </div>
+  </div>
+  <div class="col-sm-auto ms-auto">
+    <div class="d-flex justify-content-end align-items-center gap-2">
+      <label for="anioFeriados" class="col-form-label">Año</label>
+      <select id="anioFeriados" class="form-select w-auto" [ngModel]="anio" (ngModelChange)="cambiarAnio($event)" [disabled]="ocupado">
+        @for (a of anios; track a) {
+          <option [ngValue]="a">{{ a }}</option>
+        }
+      </select>
+      <button type="button" class="btn btn-outline-primary" [disabled]="ocupado" (click)="agregar()">
+        Agregar feriado
+      </button>
+      <button type="button" class="btn btn-primary" [disabled]="ocupado" (click)="importar()">
+        Importar feriados de {{ anio }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<ngx-datatable #table class="material" [rows]="rows" [loadingIndicator]="cargando" columnMode="force"
+  [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
+  [scrollbarH]="scrollBarHorizontal" [reorderable]="reorderable"
+  [messages]="{ emptyMessage: 'No hay feriados para ' + anio + '.' }">
+  <ngx-datatable-column name="Fecha" prop="fecha" headerClass="align-center-header" cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ formatearFecha(row.fecha) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Día" [sortable]="false" headerClass="align-center-header" cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ nombreDiaSemana(row.fecha) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Descripción" prop="descripcion" headerClass="align-center-header">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ row.descripcion }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Origen" prop="origen" headerClass="align-center-header" cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      {{ textoOrigen(row.origen) }}
+    </ng-template>
+  </ngx-datatable-column>
+  <ngx-datatable-column name="Acciones" [sortable]="false" headerClass="align-center-header"
+    cellClass="align-center-cell">
+    <ng-template let-row="row" ngx-datatable-cell-template>
+      <button type="button" class="msr-2 h-auto tblDelBtn" [disabled]="ocupado" (click)="quitar(row)"
+        [attr.aria-label]="'Quitar el feriado del ' + formatearFecha(row.fecha)"
+        [title]="'Quitar el feriado del ' + formatearFecha(row.fecha)">
+        <i class="fas fa-trash" aria-hidden="true"></i>
+      </button>
+    </ng-template>
+  </ngx-datatable-column>
+</ngx-datatable>

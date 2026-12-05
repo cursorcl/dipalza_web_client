@@ -14,8 +14,8 @@
     {
       "path": "",
       "title": "Ventas",
-      "iconType": "",
-      "icon": "",
+      "iconType": "feather",
+      "icon": "shopping-bag",
       "class": "",
       "groupTitle": true,
       "badge": "",
@@ -37,7 +37,7 @@
       "path": "ventas/ventas-en-curso",
       "title": "Ventas en Curso",
       "iconType": "feather",
-      "icon": "file-text",
+      "icon": "shopping-cart",
       "class": "",
       "groupTitle": false,
       "badge": "",
@@ -89,10 +89,10 @@
       "submenu": []
     },
     {
-      "path": "numerados",
-      "title": "Productos Numerados",
+      "path": "metas",
+      "title": "Metas de Venta",
       "iconType": "feather",
-      "icon": "file-text",
+      "icon": "target",
       "class": "",
       "groupTitle": false,
       "badge": "",
@@ -100,10 +100,21 @@
       "submenu": []
     },
     {
-      "path": "usuarios",
-      "title": "Gestionar Usuarios",
+      "path": "",
+      "title": "Gestión",
       "iconType": "feather",
-      "icon": "users",
+      "icon": "settings",
+      "class": "",
+      "groupTitle": true,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "numerados",
+      "title": "Productos Numerados",
+      "iconType": "feather",
+      "icon": "file-text",
       "class": "",
       "groupTitle": false,
       "badge": "",
@@ -122,10 +133,10 @@
       "submenu": []
     },
     {
-      "path": "metas",
-      "title": "Metas de Venta",
+      "path": "rutas-conduccion",
+      "title": "Rutas y fletes",
       "iconType": "feather",
-      "icon": "target",
+      "icon": "truck",
       "class": "",
       "groupTitle": false,
       "badge": "",
@@ -133,10 +144,21 @@
       "submenu": []
     },
     {
-      "path": "rutas-conduccion",
-      "title": "Rutas y fletes",
+      "path": "horarios",
+      "title": "Horarios",
       "iconType": "feather",
-      "icon": "truck",
+      "icon": "clock",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
+      "path": "usuarios",
+      "title": "Gestionar Usuarios",
+      "iconType": "feather",
+      "icon": "users",
       "class": "",
       "groupTitle": false,
       "badge": "",

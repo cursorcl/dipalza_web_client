@@ -1,0 +1,23 @@
+<div class="modal-header">
+  <h5 class="modal-title">Agregar feriado</h5>
+  <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="guardando" (click)="cancelar()"></button>
+</div>
+
+<div class="modal-body">
+  <form id="formFeriado" class="row g-3" (ngSubmit)="guardar()">
+    <div class="col-12">
+      <label for="fechaFeriado" class="form-label mb-0">Fecha</label>
+      <input id="fechaFeriado" name="fecha" type="date" class="form-control" [(ngModel)]="fecha" required>
+    </div>
+    <div class="col-12">
+      <label for="descripcionFeriado" class="form-label mb-0">Descripción</label>
+      <input id="descripcionFeriado" name="descripcion" type="text" class="form-control"
+             [(ngModel)]="descripcion" [maxlength]="maxDescripcion" required>
+    </div>
+  </form>
+</div>
+
+<div class="modal-footer">
+  <button type="button" class="btn btn-outline-secondary" [disabled]="guardando" (click)="cancelar()">Cancelar</button>
+  <button type="submit" form="formFeriado" class="btn btn-primary" [disabled]="!puedeGuardar || guardando">Guardar</button>
+</div>

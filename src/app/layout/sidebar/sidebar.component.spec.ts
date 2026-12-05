@@ -21,6 +21,7 @@ describe('SidebarComponent', () => {
     { path: 'usuarios', title: 'Gestionar Usuarios', iconType: 'feather', icon: 'users', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'metas', title: 'Metas de Venta', iconType: 'feather', icon: 'target', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'rutas-conduccion', title: 'Rutas y fletes', iconType: 'feather', icon: 'truck', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
+    { path: 'horarios', title: 'Horarios', iconType: 'feather', icon: 'clock', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'ventas/lotes-facturacion', title: 'Corridas de Facturación', iconType: 'feather', icon: 'list', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] }
   ];
 
@@ -91,6 +92,16 @@ describe('SidebarComponent', () => {
     expect(component.sidebarItems.some(r => r.path === 'rutas-conduccion')).toBeFalse();
   });
 
+  it('sidebar_noAdmin_ocultaHorarios', () => {
+    setup(false);
+    expect(component.sidebarItems.some(r => r.path === 'horarios')).toBeFalse();
+  });
+
+  it('incluye "Horarios" cuando el usuario es admin', () => {
+    setup(true);
+    expect(component.sidebarItems.some(r => r.path === 'horarios')).toBeTrue();
+  });
+
   it('incluye "Corridas de Facturación" cuando la auditoría está habilitada', () => {
     setup(true, true);
     expect(component.sidebarItems.some(r => r.path === 'ventas/lotes-facturacion')).toBeTrue();
@@ -104,5 +115,13 @@ describe('SidebarComponent', () => {
   it('excluye "Corridas de Facturación" si la consulta de configuración falla', () => {
     setup(true, 'error');
     expect(component.sidebarItems.some(r => r.path === 'ventas/lotes-facturacion')).toBeFalse();
+  });
+  it('esRutaExacta: "ventas" solo se marca con coincidencia exacta', () => {
+    setup(true);
+    component.sidebarItems = [{ path: 'ventas' }, { path: 'ventas/ventas-en-curso' }, { path: 'horarios' }] as typeof component.sidebarItems;
+    expect(component.esRutaExacta('ventas')).toBeTrue();
+    expect(component.esRutaExacta('ventas/ventas-en-curso')).toBeFalse();
+    expect(component.esRutaExacta('horarios')).toBeFalse();
+    expect(component.esRutaExacta('')).toBeFalse();
   });
 });

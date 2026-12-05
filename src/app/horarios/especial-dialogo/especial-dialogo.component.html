@@ -1,0 +1,57 @@
+<div class="modal-header">
+  <h5 class="modal-title">{{ editando ? 'Editar horario especial' : 'Agregar horario especial' }}</h5>
+  <button type="button" class="btn-close" aria-label="Cerrar" [disabled]="guardando" (click)="cancelar()"></button>
+</div>
+
+<div class="modal-body">
+  <form id="formEspecial" class="row g-3" (ngSubmit)="guardar()">
+    <div class="col-md-8">
+      <label for="vendedorEspecial" class="form-label mb-0">Vendedor</label>
+      <select id="vendedorEspecial" name="vendedor" class="form-select" [(ngModel)]="formVendedor"
+              [disabled]="editando" required>
+        <option [ngValue]="null" disabled>Seleccione…</option>
+        @for (v of vendedores; track v.codigo + '|' + v.tipo) {
+          <option [ngValue]="v">{{ v.nombre }}</option>
+        }
+        @if (editando && formVendedor && !vendedores.includes(formVendedor)) {
+          <option [ngValue]="formVendedor">{{ formVendedor.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label for="fechaEspecial" class="form-label mb-0">Fecha</label>
+      <input id="fechaEspecial" name="fecha" type="date" class="form-control" [(ngModel)]="formFecha"
+             [disabled]="editando" required>
+    </div>
+    <div class="col-12">
+      <div class="form-check">
+        <input id="trabajaEspecial" name="trabaja" type="checkbox" class="form-check-input" [ngModel]="formTrabaja"
+               (ngModelChange)="cambiarTrabaja($event)">
+        <label for="trabajaEspecial" class="form-check-label">Trabaja</label>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <label for="entradaEspecial" class="form-label mb-0">Entrada</label>
+      <input id="entradaEspecial" name="entrada" type="time" class="form-control" [(ngModel)]="formEntrada"
+             [disabled]="!formTrabaja" [class.is-invalid]="!tramoOk">
+    </div>
+    <div class="col-md-6">
+      <label for="salidaEspecial" class="form-label mb-0">Salida</label>
+      <input id="salidaEspecial" name="salida" type="time" class="form-control" [(ngModel)]="formSalida"
+             [disabled]="!formTrabaja" [class.is-invalid]="!tramoOk">
+    </div>
+    @if (!tramoOk) {
+      <div class="col-12 text-danger small">La hora de salida debe ser al menos 1 hora posterior a la de entrada.</div>
+    }
+    <div class="col-12">
+      <label for="motivoEspecial" class="form-label mb-0">Motivo (opcional)</label>
+      <input id="motivoEspecial" name="motivo" type="text" class="form-control" [(ngModel)]="formMotivo"
+             [maxlength]="maxMotivo">
+    </div>
+  </form>
+</div>
+
+<div class="modal-footer">
+  <button type="button" class="btn btn-outline-secondary" [disabled]="guardando" (click)="cancelar()">Cancelar</button>
+  <button type="submit" form="formEspecial" class="btn btn-primary" [disabled]="!puedeGuardar || guardando">Guardar</button>
+</div>

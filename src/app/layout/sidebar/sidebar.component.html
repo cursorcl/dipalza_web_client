@@ -20,7 +20,12 @@
             [routerLinkActive]="sidebarItem.submenu.length !== 0 ? 'active' : 'active-top'"
             [routerLinkActiveOptions]="{ exact: esRutaExacta(sidebarItem.path) }">
             @if (sidebarItem.groupTitle === true) {
-              <div class="header">{{sidebarItem.title | translate}}</div>
+              <div class="header">
+                @if (sidebarItem.icon) {
+                  <i-feather aria-hidden="true" [name]="sidebarItem.icon" class="header-icon"></i-feather>
+                }
+                {{sidebarItem.title | translate}}
+              </div>
             }
             @if (!sidebarItem.groupTitle;) {
               <a [routerLink]="sidebarItem.class === '' ? [sidebarItem.path] : null"

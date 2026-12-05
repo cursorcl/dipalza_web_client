@@ -84,4 +84,25 @@ export interface VentaPosicionDTO {
     tiempoTotalMinutos: number | null;
     reaperturas: number;
     total: number;
+    distanciaClienteMetros: number | null;
+    lejosDelCliente: boolean | null;
+}
+
+export interface ClientePosicionDTO {
+    rut: string;
+    codigo: string;
+    razon: string;
+    direccion: string;
+    latitud: number;
+    longitud: number;
+    precisionM: number | null;
+    /** ISO sin zona, hora de Chile (p. ej. "2026-12-05T09:59:00"). */
+    registradaEn: string;
+    codigoVendedorRegistro: string;
+    tipoVendedorRegistro: string;
+}
+
+export interface ClientesPosicionesDTO {
+    totalClientes: number;
+    posiciones: ClientePosicionDTO[];
 }

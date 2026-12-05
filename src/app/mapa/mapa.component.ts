@@ -16,18 +16,13 @@ import { TramosTableComponent } from './tramos-table/tramos-table.component';
 import { HistorialPanelComponent } from './historial-panel/historial-panel.component';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { escaparHtml } from './capa-clientes';
+import { COLOR_VENTA } from './distancia-venta';
 
 type VistaMapa = 'recorrido' | 'ventas' | 'ambos';
 const muestraRecorrido = (v: VistaMapa) => v !== 'ventas';
 const muestraVentas = (v: VistaMapa) => v !== 'recorrido';
 interface ConsultaMapa { codigo: string; tipo: string; nombre: string; fecha: string; }
-
-/** Color de los marcadores de venta: distinto al de paradas, inicio (verde) y fin (rojo). */
-const COLOR_VENTA = '#8e44ad';
-
-function escaparHtml(texto: string): string {
-  return texto.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-}
 
 @Component({
   selector: 'app-mapa',

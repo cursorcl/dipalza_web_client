@@ -560,6 +560,8 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
         },
         error: () => {
           if (solicitud === this.clientesSolicitud) {
+            this.clientesLayer.clearLayers();
+            this.contadorClientes.set(null);
             this.mostrarToast('No se pudo obtener los clientes');
           }
         }

@@ -1072,6 +1072,19 @@ describe('MapaComponent', () => {
       expect(component.toastMensaje()).toBe('No se pudo obtener los clientes');
     });
 
+    it('clientes_errorEnRecarga_limpiaCapaYContador', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarClientes();
+      httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(5, cliente('A', -33.4, -70.6)));
+
+      seleccionar(httpMock, '001', 'Juan Perez');
+      httpMock.expectOne(r => r.url === urlClientes).flush('x', { status: 500, statusText: 'Error' });
+
+      expect(marcadoresClientes().length).toBe(0);
+      expect(component.contadorClientes()).toBeNull();
+      expect(component.toastMensaje()).toBe('No se pudo obtener los clientes');
+    });
+
     it('clientes_vacio_muestraToast', () => {
       const httpMock = TestBed.inject(HttpTestingController);
       component.alternarClientes();
@@ -1094,7 +1107,7 @@ describe('MapaComponent', () => {
     });
 
     it('el botón Clientes está disponible sin consulta y lleva aria-pressed', () => {
-      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.selector-clientes button');
+      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.barra-mapa .selector-clientes button');
       expect(boton.textContent!.trim()).toBe('Clientes');
       expect(boton.getAttribute('aria-pressed')).toBe('false');
       expect(boton.tabIndex).toBeGreaterThanOrEqual(0);

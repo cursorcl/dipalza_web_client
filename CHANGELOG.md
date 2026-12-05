@@ -1,3 +1,10 @@
+# [1.31.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.30.0...v1.31.0) (2026-12-05)
+
+
+### Features
+
+* sección Horarios para administrar la jornada de los vendedores ([#60](https://github.com/cursorcl/dipalza_web_client/issues/60)) ([9d35ebf](https://github.com/cursorcl/dipalza_web_client/commit/9d35ebfa9d87c7470c48d8215b999ee5ede18c92))
+
 # [1.30.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.29.0...v1.30.0) (2026-12-02)
 
 

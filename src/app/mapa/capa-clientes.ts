@@ -18,3 +18,8 @@ export function contenidoPopupCliente(c: ClientePosicionDTO, nombreVendedor: str
   return `<b>${escaparHtml(c.razon)}</b><br>${escaparHtml(c.direccion)}<br>`
     + `Registrado el ${formatearFecha(c.registradaEn)} por ${escaparHtml(nombreVendedor)}`;
 }
+
+/** Nombre del vendedor que registró la posición; si no está en el padrón, su código. */
+export function nombreVendedorRegistro(padron: { codigo: string; nombre: string }[], codigo: string): string {
+  return padron.find(v => v.codigo.trim() === codigo.trim())?.nombre ?? codigo;
+}

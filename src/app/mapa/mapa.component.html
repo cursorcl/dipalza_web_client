@@ -22,6 +22,13 @@
     } @else if (vista() !== 'ventas' && nodosSeleccionados().length > 0) {
       <app-tramos-table [nodos]="nodosSeleccionados()" [fecha]="consulta()?.fecha ?? null" (centrarEnNodo)="centrarEnNodoDelMapa($event)"></app-tramos-table>
     }
+    <div class="selector-clientes">
+      <button type="button" class="btn btn-sm" [class.btn-primary]="clientesVisibles()" [class.btn-light]="!clientesVisibles()"
+        [attr.aria-pressed]="clientesVisibles()" (click)="alternarClientes()">Clientes</button>
+      @if (contadorClientes(); as contador) {
+        <span class="contador-clientes" role="status">{{ contador }}</span>
+      }
+    </div>
     @if (consulta(); as c) {
       <div class="selector-vista btn-group btn-group-sm" role="group" [attr.aria-label]="'Vista del mapa para ' + c.nombre">
         @for (opcion of opcionesVista; track opcion.valor) {

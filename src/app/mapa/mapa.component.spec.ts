@@ -27,6 +27,16 @@ describe('MapaComponent', () => {
     fixture.detectChanges();
   });
 
+  it('leyenda_muestraVendedorYFechaConsultados', () => {
+    expect(fixture.nativeElement.querySelector('.leyenda-consulta')).toBeNull();
+
+    component.consulta.set({ codigo: '033', tipo: '0', nombre: 'JORGE ZAMORA', fecha: '2026-11-21' });
+    fixture.detectChanges();
+
+    const leyenda: HTMLElement = fixture.nativeElement.querySelector('.leyenda-consulta');
+    expect(leyenda.textContent!.replace(/\s+/g, ' ').trim()).toBe('Viendo JORGE ZAMORA del día 21/11/2026');
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

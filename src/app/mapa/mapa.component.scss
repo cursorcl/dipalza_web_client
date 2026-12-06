@@ -123,6 +123,16 @@
     max-width: calc(100% - 2 * (280px + 16px + 8px));
 }
 
+.leyenda-consulta {
+    background: #ffffff;
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    align-self: center;
+}
+
 .selector-vista {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }

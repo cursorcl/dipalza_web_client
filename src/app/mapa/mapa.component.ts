@@ -316,6 +316,12 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     return bounds;
   }
 
+  /** `aaaa-mm-dd` → `dd/mm/aaaa`, para la leyenda de lo que se está viendo. */
+  fechaLegible(fecha: string): string {
+    const [anio, mes, dia] = fecha.split('-');
+    return `${dia}/${mes}/${anio}`;
+  }
+
   toggleTrayectoria(vendedor: VendedorId & { nombre: string }): void {
     const key = `${vendedor.codigo}_${vendedor.tipo}`;
 

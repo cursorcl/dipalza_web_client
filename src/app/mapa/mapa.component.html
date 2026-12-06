@@ -35,6 +35,7 @@
     }
     <div class="barra-mapa">
       @if (consulta(); as c) {
+        <span class="leyenda-consulta" role="status">Viendo <strong>{{ c.nombre }}</strong> del día {{ fechaLegible(c.fecha) }}</span>
         <div class="selector-vista btn-group btn-group-sm" role="group" [attr.aria-label]="'Vista del mapa para ' + c.nombre">
           @for (opcion of opcionesVista; track opcion.valor) {
             <button type="button" class="btn" [class.btn-primary]="vista() === opcion.valor" [class.btn-light]="vista() !== opcion.valor"

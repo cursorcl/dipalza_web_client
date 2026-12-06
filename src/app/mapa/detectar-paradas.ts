@@ -124,6 +124,6 @@ export function htmlNodo(numero: number, color: string): string {
   const [ancho, alto] = TAMANO_NODO;
   return `<svg class="nodo-parada-triangulo" xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">`
     + `<polygon points="15,2 28,26 2,26" fill="${color}" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>`
-    + `<text x="15" y="22" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF"`
+    + `<text x="15" y="22" text-anchor="middle" font-size="${numero >= 10 ? 9 : 11}" font-weight="bold" fill="#FFFFFF"`
     + ` stroke="rgba(0,0,0,0.6)" stroke-width="2" paint-order="stroke">${numero}</text></svg>`;
 }

@@ -179,6 +179,10 @@ export async function renderizarMapaDia(
   dia.paradas.forEach((pa, i) => {
     const { x, y } = aPantalla(pa);
     triangulo(x, y, 32, COLOR_NODO_PARADA);
+    // Contorno oscuro bajo el número: blanco sobre azul tenue no se lee solo (igual que en el mapa).
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.strokeText(String(i + 1), x, y + 3);
     ctx.fillStyle = '#fff';
     ctx.fillText(String(i + 1), x, y + 3);
   });

@@ -46,7 +46,8 @@
                             <div class="d-flex align-items-center gap-2">
                                 @if (colorDe(row); as color) {
                                     <span class="color-vendedor" [style.background-color]="color"
-                                        [title]="row.colorVendedor ? 'Color en el mapa: ' + color : 'Color en el mapa: automático'" aria-hidden="true"></span>
+                                        role="img" [attr.aria-label]="row.colorVendedor ? 'Color en el mapa: ' + color : 'Color en el mapa: automático'"
+                                        [title]="row.colorVendedor ? 'Color en el mapa: ' + color : 'Color en el mapa: automático'"></span>
                                 }
                                 <span>{{ row.nombreVendedor || '-' }}</span>
                             </div>

@@ -139,8 +139,16 @@
     display: flex;
     align-items: center;
 
+    // Sin texto se oculta solo a la vista: sigue en el árbol de accesibilidad para que el
+    // lector de pantalla anuncie el conteo cuando aparezca (display:none lo impediría).
     &.vacio {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        box-shadow: none;
     }
 }
 
@@ -265,12 +273,12 @@
     padding-top: 0;
 }
 
-/* Varias ventas en un punto: "pila" de dos hojas desplazadas detrás del marcador. */
 // Venta a más del umbral de distancia de su cliente: cuadrado en vez de círculo (mismo color del vendedor).
 ::ng-deep .venta-badge-lejos {
     border-radius: 2px;
 }
 
+/* Varias ventas en un punto: "pila" de dos hojas desplazadas detrás del marcador. */
 ::ng-deep .venta-badge-pila {
     position: relative;
     box-shadow:

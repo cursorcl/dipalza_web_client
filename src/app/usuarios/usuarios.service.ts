@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'environments/environment';
-import { ActualizarUsuarioPayload, CrearUsuarioPayload, CrearUsuarioResult, Usuario } from './models/model';
+import { ActualizarUsuarioPayload, CrearUsuarioPayload, CrearUsuarioResult, Usuario, VendedorColorDTO } from './models/model';
 
 @Injectable({
   providedIn: 'root'
@@ -14,6 +14,10 @@ export class UsuariosService {
 
   listar(): Observable<Usuario[]> {
     return this.httpClient.get<Usuario[]>(this.urlUsuarios);
+  }
+
+  coloresOcupados(): Observable<VendedorColorDTO[]> {
+    return this.httpClient.get<VendedorColorDTO[]>(`${environment.apiUrl}/vendedores/colores`);
   }
 
   obtener(id: number): Observable<Usuario> {

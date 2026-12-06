@@ -28,6 +28,7 @@ describe('CrearUsuarioComponent', () => {
     fixture.detectChanges();
 
     httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([vendedor]);
+    httpMock.expectOne(`${environment.apiUrl}/vendedores/colores`).flush([]);
   });
 
   afterEach(() => {
@@ -58,7 +59,7 @@ describe('CrearUsuarioComponent', () => {
     const req = httpMock.expectOne(`${environment.apiUrl}/usuarios`);
     expect(req.request.body.nombre).toBe('Luis Zamora');
     expect(req.request.body.codigoVendedor).toBeUndefined();
-    req.flush({ usuario: { id: 2, username: 'lzamora', email: null, codigoVendedor: null, tipoVendedor: null, nombreVendedor: null, enabled: true, locked: false, createdAt: null, nombre: 'Luis Zamora' }, correoEnviado: false });
+    req.flush({ usuario: { id: 2, username: 'lzamora', email: null, codigoVendedor: null, tipoVendedor: null, nombreVendedor: null, enabled: true, locked: false, createdAt: null, nombre: 'Luis Zamora', colorVendedor: null }, correoEnviado: false });
   });
 
   it('vendedor: no deja guardar sin elegir un vendedor de la lista', () => {
@@ -88,7 +89,7 @@ describe('CrearUsuarioComponent', () => {
       nombre: 'Juan Perez'
     });
     const result: CrearUsuarioResult = {
-      usuario: { id: 1, username: 'nuevo', email: 'nuevo@dipalza.cl', codigoVendedor: '001', tipoVendedor: '0', nombreVendedor: 'Juan Perez', enabled: true, locked: false, createdAt: null, nombre: null },
+      usuario: { id: 1, username: 'nuevo', email: 'nuevo@dipalza.cl', codigoVendedor: '001', tipoVendedor: '0', nombreVendedor: 'Juan Perez', enabled: true, locked: false, createdAt: null, nombre: null, colorVendedor: null },
       correoEnviado: true
     };
     req.flush(result);
@@ -116,5 +117,65 @@ describe('CrearUsuarioComponent', () => {
   it('no permite guardar si el formulario es inválido', () => {
     component.submit();
     httpMock.expectNone(`${environment.apiUrl}/usuarios`);
+  });
+
+  it('crear_vendedorConColor_enviaColor', () => {
+    component.form.patchValue({ username: 'nuevo', password: 'claveLarga1' });
+    component.vendedorSeleccionado = vendedor;
+    component.colorVendedor = '#aa00bb';
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios`);
+    expect(req.request.body.colorVendedor).toBe('#aa00bb');
+    req.flush({ usuario: {}, correoEnviado: false });
+  });
+
+  it('crear_vendedorAutomatico_noEnviaColor', () => {
+    component.form.patchValue({ username: 'nuevo', password: 'claveLarga1' });
+    component.vendedorSeleccionado = vendedor;
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios`);
+    expect(req.request.body.colorVendedor).toBeUndefined();
+    req.flush({ usuario: {}, correoEnviado: false });
+  });
+
+  it('noVendedor_noEnviaColor', () => {
+    component.colorVendedor = '#aa00bb';
+    component.esVendedorControl.setValue(false);
+    component.form.patchValue({ username: 'lzamora', nombre: 'Luis', password: 'claveLarga1' });
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios`);
+    expect(req.request.body.colorVendedor).toBeUndefined();
+    req.flush({ usuario: {}, correoEnviado: false });
+  });
+
+  it('colorOcupado_porOtroVendedor_noEnvia', () => {
+    component.ocupados = [{ codigo: '002', tipo: '0', nombre: 'Ana Soto', color: '#aa00bb' }];
+    component.form.patchValue({ username: 'nuevo', password: 'claveLarga1' });
+    component.vendedorSeleccionado = vendedor;
+    component.colorVendedor = '#AA00BB';
+
+    component.submit();
+
+    httpMock.expectNone(`${environment.apiUrl}/usuarios`);
+  });
+
+  it('error 409: muestra el mensaje del servidor tal cual', () => {
+    const swalSpy = spyOn(Swal, 'fire');
+    component.form.patchValue({ username: 'nuevo', password: 'claveLarga1' });
+    component.vendedorSeleccionado = vendedor;
+    component.colorVendedor = '#aa00bb';
+
+    component.submit();
+
+    httpMock.expectOne(`${environment.apiUrl}/usuarios`)
+      .flush({ message: 'Ese color ya lo usa el vendedor Ana Soto.' }, { status: 409, statusText: 'Conflict' });
+
+    expect(swalSpy).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Ese color ya lo usa el vendedor Ana Soto.' }));
   });
 });

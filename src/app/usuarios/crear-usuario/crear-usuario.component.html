@@ -58,6 +58,12 @@
       </div>
     }
 
+    @if (esVendedorControl.value && vendedorSeleccionado) {
+      <app-selector-color-vendedor [color]="colorVendedor" [codigoVendedor]="vendedorSeleccionado.codigo"
+        [tipoVendedor]="vendedorSeleccionado.tipo" [ocupados]="ocupados"
+        (colorCambiado)="colorVendedor = $event" />
+    }
+
     <div class="form-group">
       <label for="nuevo-email">Correo (opcional)</label>
       <input id="nuevo-email" name="email" type="email" formControlName="email" class="form-control"

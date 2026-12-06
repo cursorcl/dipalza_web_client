@@ -1,0 +1,20 @@
+<div class="form-group">
+  <label for="color-vendedor">Color en el mapa</label>
+  <div class="d-flex align-items-center gap-2">
+    <input id="color-vendedor" type="color" class="form-control form-control-color" [value]="color ?? colorNeutro"
+      (input)="alElegir($event)" [class.is-invalid]="!!conflicto" aria-describedby="color-vendedor-ayuda" />
+    <svg class="pin-previa" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32"
+      aria-hidden="true" focusable="false">
+      <path [attr.fill]="color ?? colorNeutro" stroke="#FFFFFF" stroke-width="1"
+        d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-12-7z" />
+      <circle fill="#FFFFFF" cx="12" cy="9" r="4" />
+    </svg>
+    <button type="button" class="btn btn-secondary text-nowrap" [disabled]="color === null"
+      (click)="automatico()">Automático</button>
+  </div>
+  @if (conflicto; as otro) {
+    <div id="color-vendedor-ayuda" class="invalid-feedback d-block" role="alert">Ese color ya lo usa el vendedor {{ otro.nombre }}.</div>
+  } @else if (color === null) {
+    <div id="color-vendedor-ayuda" class="form-text">Automático: el mapa asigna un color según el vendedor.</div>
+  }
+</div>

@@ -18,7 +18,7 @@ describe('ListadoUsuariosComponent', () => {
 
   const usuario: Usuario = {
     id: 1, username: 'jperez', email: 'j@dipalza.cl', codigoVendedor: null, tipoVendedor: null,
-    nombreVendedor: null, enabled: true, locked: false, createdAt: null, nombre: null
+    nombreVendedor: null, enabled: true, locked: false, createdAt: null, colorVendedor: null, nombre: null
   };
 
   beforeEach(async () => {

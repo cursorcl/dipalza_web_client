@@ -83,7 +83,7 @@ export class ReporteUbicacionesDialogComponent implements OnDestroy {
     const usuario = sesion ? `${sesion.firstName ?? ''} ${sesion.lastName ?? ''}`.trim() || null : null;
     const elegidos = this.vendedores
       .filter(v => this.estaSeleccionado(v))
-      .map(v => ({ codigo: v.vendedorId, tipo: v.vendedorCodigo, nombre: v.vendedorNombre }));
+      .map(v => ({ codigo: v.vendedorId, tipo: v.vendedorCodigo, nombre: v.vendedorNombre, color: v.color }));
 
     try {
       const { blob, nombre } = await this.servicio.generar(

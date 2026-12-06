@@ -8,9 +8,20 @@
       [selectedId]="seleccionado()"
       (vendedorSeleccionado)="centrarEnVendedor($event)"
       (trayectoriaToggled)="toggleTrayectoria({ codigo: $event.vendedorId, tipo: $event.vendedorCodigo, nombre: $event.vendedorNombre })"
-      (historialSolicitado)="abrirHistorial($event)"
-      (reporteSolicitado)="abrirReporte()">
+      (historialSolicitado)="abrirHistorial($event)">
     </app-vendor-list>
+    <!-- Botones propios del mapa. Al iniciar el mapa este bloque se mueve a un control de Leaflet,
+         debajo de + y −, para que formen una sola barra con el zoom. -->
+    <div #herramientasMapa class="leaflet-bar herramientas-mapa" role="group" aria-label="Herramientas del mapa">
+      <button type="button" class="herramientas-mapa__btn" [class.herramientas-mapa__btn--activo]="clientesVisibles()"
+        title="Clientes" aria-label="Clientes" [attr.aria-pressed]="clientesVisibles()" (click)="alternarClientes()">
+        <i class="fas fa-user" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="herramientas-mapa__btn" title="Reporte de ubicaciones" aria-label="Reporte de ubicaciones"
+        (click)="abrirReporte()">
+        <i class="fas fa-print" aria-hidden="true"></i>
+      </button>
+    </div>
     @if (historialAbierto()) {
       <app-historial-panel
         [vendedorNombre]="historialVendedor()?.vendedorNombre ?? ''"
@@ -24,6 +35,7 @@
     }
     <div class="barra-mapa">
       @if (consulta(); as c) {
+        <span class="leyenda-consulta" role="status">Viendo <strong>{{ c.nombre }}</strong> del día {{ fechaLegible(c.fecha) }}</span>
         <div class="selector-vista btn-group btn-group-sm" role="group" [attr.aria-label]="'Vista del mapa para ' + c.nombre">
           @for (opcion of opcionesVista; track opcion.valor) {
             <button type="button" class="btn" [class.btn-primary]="vista() === opcion.valor" [class.btn-light]="vista() !== opcion.valor"
@@ -31,11 +43,7 @@
           }
         </div>
       }
-      <div class="selector-clientes">
-        <button type="button" class="btn btn-sm" [class.btn-primary]="clientesVisibles()" [class.btn-light]="!clientesVisibles()"
-          [attr.aria-pressed]="clientesVisibles()" (click)="alternarClientes()">Clientes</button>
-        <span class="contador-clientes" role="status" [class.vacio]="!contadorClientes()">{{ contadorClientes() }}</span>
-      </div>
+      <span class="contador-clientes" role="status" [class.vacio]="!contadorClientes()">{{ contadorClientes() }}</span>
     </div>
     <div class="map-container" #map role="region" aria-label="Mapa de vendedores"></div>
     @if (toastMensaje(); as mensaje) {

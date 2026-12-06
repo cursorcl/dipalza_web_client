@@ -10,6 +10,8 @@ export interface Usuario {
   createdAt: string | null;
   // Nombre para mostrar; opcional (los vendedores muestran nombreVendedor).
   nombre: string | null;
+  // Color del pin del vendedor en el mapa (#rrggbb); null = automático.
+  colorVendedor: string | null;
 }
 
 export interface CrearUsuarioPayload {
@@ -19,6 +21,8 @@ export interface CrearUsuarioPayload {
   tipoVendedor?: string;
   password: string;
   nombre?: string;
+  // Ausente = sin cambios; '' = quitar el color (automático).
+  colorVendedor?: string;
 }
 
 export interface CrearUsuarioResult {
@@ -33,4 +37,14 @@ export interface ActualizarUsuarioPayload {
   enabled: boolean;
   locked: boolean;
   nombre?: string;
+  // Ausente = sin cambios; '' = quitar el color (automático).
+  colorVendedor?: string;
+}
+
+/** Vendedor activo con color asignado, para avisar de colores repetidos. */
+export interface VendedorColorDTO {
+  codigo: string;
+  tipo: string;
+  nombre: string;
+  color: string;
 }

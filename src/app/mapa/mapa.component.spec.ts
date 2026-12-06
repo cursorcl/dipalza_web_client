@@ -8,6 +8,7 @@ import { Subject, take } from 'rxjs';
 import { MapaComponent } from './mapa.component';
 import { environment } from 'environments/environment';
 import { colorForVendedor } from './vendor-color';
+import { COLOR_CLIENTE } from './capa-clientes';
 import { WSPositionService } from './ws-position.service';
 
 describe('MapaComponent', () => {
@@ -24,6 +25,16 @@ describe('MapaComponent', () => {
     fixture = TestBed.createComponent(MapaComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('leyenda_muestraVendedorYFechaConsultados', () => {
+    expect(fixture.nativeElement.querySelector('.leyenda-consulta')).toBeNull();
+
+    component.consulta.set({ codigo: '033', tipo: '0', nombre: 'JORGE ZAMORA', fecha: '2026-11-21' });
+    fixture.detectChanges();
+
+    const leyenda: HTMLElement = fixture.nativeElement.querySelector('.leyenda-consulta');
+    expect(leyenda.textContent!.replace(/\s+/g, ' ').trim()).toBe('Viendo JORGE ZAMORA del día 21/11/2026');
   });
 
   it('should create', () => {
@@ -974,6 +985,36 @@ describe('MapaComponent', () => {
     });
   });
 
+  it('padronTardio_repintaMarcadoresDeVendedor', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    httpMock.expectOne(`${environment.apiUrl}/posicion`).flush([
+      { vendedorId: '001', vendedorCodigo: '0', vendedorNombre: 'Juan Perez', fechaHora: new Date().toISOString(), latitud: -33.4, longitud: -70.6 }
+    ]);
+    const marker = (component as any).markers.get('001') as L.Marker;
+    const html = () => (marker.getIcon().options as L.DivIconOptions).html as string;
+    expect(html()).toContain(colorForVendedor('001_0'));
+
+    httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '001', tipo: '0', nombre: 'Juan Perez', color: '#112233' }]);
+
+    expect(html()).toContain('fill="#112233"');
+    expect(component.vendedores()[0].color).toBe('#112233');
+  });
+
+  it('trayectoria_usaColorDelPadron', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '001', tipo: '0', nombre: 'Juan Perez', color: '#112233' }]);
+
+    component.toggleTrayectoria({ codigo: '001', tipo: '0', nombre: 'Juan Perez' });
+    httpMock.expectOne(`${environment.apiUrl}/posicion/historico`).flush([
+      { id: 1, vendedorId: '001', vendedorCodigo: '0', vendedorNombre: 'Juan Perez', fechaHora: '2026-07-26T09:00:00', latitud: -33.40, longitud: -70.60 },
+      { id: 2, vendedorId: '001', vendedorCodigo: '0', vendedorNombre: 'Juan Perez', fechaHora: '2026-07-26T09:05:00', latitud: -34.00, longitud: -71.00 }
+    ]);
+
+    const grupo = (component as any).trayectoriasPorVendedor.get('001_0') as L.LayerGroup;
+    const linea = grupo.getLayers().find(c => c instanceof L.Polyline && !(c instanceof L.Marker)) as L.Polyline;
+    expect(linea.options.color).toBe('#112233');
+  });
+
   describe('capa Clientes', () => {
     const urlClientes = `${environment.apiUrl}/clientes/posiciones`;
     const cliente = (codigo: string, lat: number, lon: number, razon: string | null = `Cliente ${codigo}`) => ({
@@ -1002,6 +1043,7 @@ describe('MapaComponent', () => {
 
       expect(component.clientesVisibles()).toBeTrue();
       expect(marcadoresClientes().length).toBe(2);
+      expect((marcadoresClientes()[0].getIcon().options as L.DivIconOptions).className).toContain('icono-cliente');
       expect(component.contadorClientes()).toBeNull();
       expect((component as any).map.hasLayer((component as any).clientesLayer)).toBeTrue();
     });
@@ -1014,7 +1056,7 @@ describe('MapaComponent', () => {
       httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
 
       const popup = (marcadoresClientes()[0].getPopup()!.getContent() as () => string)();
-      expect(popup).toContain('Registrado el 05-12-2026 09:59 por Juan Perez');
+      expect(popup).toContain('<div>Juan Perez</div>');
     });
 
     it('clientes_conConsulta_filtraYMuestraContador', () => {
@@ -1075,16 +1117,54 @@ describe('MapaComponent', () => {
       expect(marcadoresClientes()[0].options.title).toBe('A');
     });
 
+    describe('color del pin', () => {
+      const colorDelPin = (m: L.Marker) => (m.getIcon().options as L.DivIconOptions).html as string;
+      const conVendedor = (codigo: string, v: string | null) =>
+        ({ ...cliente(codigo, -33.4, -70.6), codigoVendedorCliente: v });
+
+      it('colorCliente_segunSuVendedor', () => {
+        const httpMock = TestBed.inject(HttpTestingController);
+        httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '005', tipo: '0', nombre: 'Ana', color: '#112233' }]);
+        component.alternarClientes();
+        httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, conVendedor('A', '005') as any));
+        expect(colorDelPin(marcadoresClientes()[0])).toContain('fill="#112233"');
+      });
+
+      it('colorCliente_vendedorDesconocido_automatico', () => {
+        const httpMock = TestBed.inject(HttpTestingController);
+        httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([]);
+        component.alternarClientes();
+        httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, conVendedor('A', '777') as any));
+        expect(colorDelPin(marcadoresClientes()[0])).toContain(`fill="${colorForVendedor('777_0')}"`);
+      });
+
+      it('colorCliente_sinVendedor_azul', () => {
+        const httpMock = TestBed.inject(HttpTestingController);
+        httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([]);
+        component.alternarClientes();
+        httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(2, conVendedor('A', null) as any, cliente('B', -33.5, -70.7)));
+        marcadoresClientes().forEach(m => expect(colorDelPin(m)).toContain(`fill="${COLOR_CLIENTE}"`));
+      });
+
+      it('padronTardio_repintaLosClientes', () => {
+        const httpMock = TestBed.inject(HttpTestingController);
+        component.alternarClientes();
+        httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, conVendedor('A', '005') as any));
+        httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '005', tipo: '0', nombre: 'Ana', color: '#112233' }]);
+        expect(colorDelPin(marcadoresClientes()[0])).toContain('fill="#112233"');
+      });
+    });
+
     it('popupCliente_seEvaluaAlAbrir_conElPadronQueLlegoTarde', () => {
       const httpMock = TestBed.inject(HttpTestingController);
       component.alternarClientes();
       httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
       const contenido = () => (marcadoresClientes()[0].getPopup()!.getContent() as () => string)();
-      expect(contenido()).toContain('por 001');
+      expect(contenido()).toContain('<div>001</div>');
 
       httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '001', tipo: '0', nombre: 'Juan Perez' }]);
 
-      expect(contenido()).toContain('por Juan Perez');
+      expect(contenido()).toContain('<div>Juan Perez</div>');
     });
 
     it('clientes_alElegirVendedor_noAjustaLaVista', () => {
@@ -1163,7 +1243,7 @@ describe('MapaComponent', () => {
 
     it('el contador role=status vive siempre en el DOM y solo cambia su texto', () => {
       const httpMock = TestBed.inject(HttpTestingController);
-      const el = () => fixture.nativeElement.querySelector('.selector-clientes [role="status"]') as HTMLElement;
+      const el = () => fixture.nativeElement.querySelector('.contador-clientes[role="status"]') as HTMLElement;
       fixture.detectChanges();
       expect(el()).toBeTruthy();
       expect(el().textContent!.trim()).toBe('');
@@ -1175,9 +1255,11 @@ describe('MapaComponent', () => {
       expect(el().textContent!.trim()).toBe('1 de 5 clientes registrados');
     });
 
-    it('el botón Clientes está disponible sin consulta y lleva aria-pressed', () => {
-      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.barra-mapa .selector-clientes button');
-      expect(boton.textContent!.trim()).toBe('Clientes');
+    it('el botón Clientes va bajo el zoom, está disponible sin consulta y lleva aria-pressed', () => {
+      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.leaflet-top.leaflet-left .herramientas-mapa button[aria-label="Clientes"]');
+      expect(boton).toBeTruthy();
+      expect(boton.getAttribute('title')).toBe('Clientes');
+      expect(boton.querySelector('.fa-user')).toBeTruthy();
       expect(boton.getAttribute('aria-pressed')).toBe('false');
       expect(boton.tabIndex).toBeGreaterThanOrEqual(0);
 
@@ -1185,6 +1267,20 @@ describe('MapaComponent', () => {
       fixture.detectChanges();
       expect(boton.getAttribute('aria-pressed')).toBe('true');
       TestBed.inject(HttpTestingController).match(r => r.url === urlClientes);
+    });
+
+    it('la barra del zoom queda con +, −, Clientes y Reporte en ese orden', () => {
+      const esquina: HTMLElement = fixture.nativeElement.querySelector('.leaflet-top.leaflet-left');
+      const titulos = Array.from(esquina.querySelectorAll('a, button')).map(b => b.getAttribute('title'));
+      expect(titulos).toEqual(['Acercar', 'Alejar', 'Clientes', 'Reporte de ubicaciones']);
+    });
+
+    it('el botón de impresora abre el reporte de ubicaciones', () => {
+      const abrir = spyOn(component, 'abrirReporte').and.resolveTo();
+      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.herramientas-mapa button[aria-label="Reporte de ubicaciones"]');
+      expect(boton.querySelector('.fa-print')).toBeTruthy();
+      boton.click();
+      expect(abrir).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -1203,14 +1299,26 @@ describe('MapaComponent', () => {
       return ((component as any).ventasLayer as L.LayerGroup).getLayers() as L.Marker[];
     };
 
-    it('ventaLejos_marcadorRojo', () => {
+    it('ventaLejos_cambiaDeForma_noDeColor', () => {
       const [lejos] = cargar([ventaCon({ distanciaClienteMetros: 900, lejosDelCliente: true })]);
-      expect(((lejos.options.icon as L.DivIcon).options.html as string)).toContain('#dc3545');
+      const html = (lejos.options.icon as L.DivIcon).options.html as string;
+      expect(html).toContain('venta-badge-lejos');
+      expect(html).toContain(colorForVendedor('001_0'));
+      expect(html).not.toContain('#dc3545');
     });
 
-    it('una venta cerca del cliente mantiene el color normal', () => {
+    it('ventaCerca_circuloConElColorDelVendedor', () => {
       const [cerca] = cargar([ventaCon({ distanciaClienteMetros: 20, lejosDelCliente: false })]);
-      expect(((cerca.options.icon as L.DivIcon).options.html as string)).toContain('#8e44ad');
+      const html = (cerca.options.icon as L.DivIcon).options.html as string;
+      expect(html).not.toContain('venta-badge-lejos');
+      expect(html).toContain(colorForVendedor('001_0'));
+      expect(html).not.toContain('#8e44ad');
+    });
+
+    it('ventas_usanElColorElegidoDelPadron', () => {
+      (component as any).padronVendedores = [{ codigo: '001', tipo: '0', nombre: 'Juan Perez', color: '#123456' }];
+      const [m] = cargar([ventaCon({})]);
+      expect((m.options.icon as L.DivIcon).options.html as string).toContain('#123456');
     });
 
     it('popupVenta_muestraDistancia', () => {

@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { environment } from 'environments/environment';
 import Swal from 'sweetalert2';
 
+import { colorAutomaticoHex } from 'app/mapa/vendor-color';
 import { ListadoUsuariosComponent } from './listado-usuarios.component';
 import { Usuario } from '../models/model';
 
@@ -18,7 +19,7 @@ describe('ListadoUsuariosComponent', () => {
 
   const usuario: Usuario = {
     id: 1, username: 'jperez', email: 'j@dipalza.cl', codigoVendedor: null, tipoVendedor: null,
-    nombreVendedor: null, enabled: true, locked: false, createdAt: null, nombre: null
+    nombreVendedor: null, enabled: true, locked: false, createdAt: null, colorVendedor: null, nombre: null
   };
 
   beforeEach(async () => {
@@ -49,6 +50,30 @@ describe('ListadoUsuariosComponent', () => {
 
   it('should create y carga la lista', () => {
     expect(component.rows).toEqual([usuario]);
+  });
+
+  describe('color del vendedor', () => {
+    const vendedor: Usuario = { ...usuario, id: 2, username: 'asoto', codigoVendedor: '001', tipoVendedor: '1', nombreVendedor: 'Ana Soto' };
+
+    it('usa el color elegido', () => {
+      expect(component.colorDe({ ...vendedor, colorVendedor: '#123456' })).toBe('#123456');
+    });
+
+    it('sin color elegido usa el automático del mapa', () => {
+      expect(component.colorDe(vendedor)).toBe(colorAutomaticoHex('001', '1'));
+    });
+
+    it('un usuario que no es vendedor no tiene color', () => {
+      expect(component.colorDe(usuario)).toBeNull();
+    });
+
+    it('la tabla muestra el color del vendedor', () => {
+      component.rows = [{ ...vendedor, colorVendedor: '#123456' }];
+      fixture.detectChanges();
+      const punto: HTMLElement = fixture.nativeElement.querySelector('.color-vendedor');
+      expect(punto).not.toBeNull();
+      expect(punto.style.backgroundColor).toBe('rgb(18, 52, 86)');
+    });
   });
 
   it('el buscador encuentra usuarios por su nombre', () => {

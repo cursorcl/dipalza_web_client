@@ -68,19 +68,9 @@
     border: none !important;
 }
 
-::ng-deep .nodo-parada-badge {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: bold;
-    border: 2px solid #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-    text-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+::ng-deep .nodo-parada-triangulo {
+    display: block;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 /* Resaltado temporal al centrar el mapa en un punto (doble clic en la tabla de tramos) */
@@ -123,25 +113,103 @@
     max-width: calc(100% - 2 * (280px + 16px + 8px));
 }
 
+.leyenda-consulta {
+    background: #ffffff;
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    align-self: center;
+}
+
 .selector-vista {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
-.selector-clientes {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+// Contador "N de M clientes registrados": vive siempre en el DOM (role=status) y solo se ve con texto.
+.contador-clientes {
     background: #ffffff;
     border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    // Ocupa el alto de la barra (como los botones de vista) con el texto al centro.
+    display: flex;
+    align-items: center;
 
-    .contador-clientes {
-        padding-right: 8px;
+    // Sin texto se oculta solo a la vista: sigue en el árbol de accesibilidad para que el
+    // lector de pantalla anuncie el conteo cuando aparezca (display:none lo impediría).
+    &.vacio {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        box-shadow: none;
+    }
+}
+
+// Botones bajo el zoom de Leaflet: mismo tamaño y borde que + y −.
+.herramientas-mapa__btn {
+    display: block;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-bottom: 1px solid #ccc;
+    background: #ffffff;
+    color: #333333;
+    font-size: 14px;
+    line-height: 30px;
+    text-align: center;
+    cursor: pointer;
+
+    &:last-child {
+        border-bottom: none;
+        border-bottom-left-radius: 4px;
+        border-bottom-right-radius: 4px;
+    }
+
+    &:first-child {
+        border-top-left-radius: 4px;
+        border-top-right-radius: 4px;
+    }
+
+    &:hover {
+        background: #f4f4f4;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #0d6efd;
+        outline-offset: -2px;
+    }
+
+    &--activo,
+    &--activo:hover {
+        background: #2e86c1;
+        color: #ffffff;
+    }
+}
+
+// Popup del cliente con forma de tarjeta (el HTML lo arma contenidoPopupCliente).
+::ng-deep .popup-cliente {
+    min-width: 180px;
+
+    .popup-cliente__titulo {
+        font-size: 15px;
+        font-weight: 600;
+        color: #212529;
+        line-height: 1.3;
+        margin-bottom: 4px;
+    }
+
+    .popup-cliente__detalle {
         font-size: 12px;
-
-        &.vacio {
-            padding-right: 0;
-        }
+        color: #6c757d;
+        line-height: 1.5;
     }
 }
 
@@ -205,13 +273,18 @@
     padding-top: 0;
 }
 
+// Venta a más del umbral de distancia de su cliente: cuadrado en vez de círculo (mismo color del vendedor).
+::ng-deep .venta-badge-lejos {
+    border-radius: 2px;
+}
+
 /* Varias ventas en un punto: "pila" de dos hojas desplazadas detrás del marcador. */
 ::ng-deep .venta-badge-pila {
     position: relative;
     box-shadow:
         3px -3px 0 -1px #ffffff,
-        3px -3px 0 1px #c9a3dc,
+        3px -3px 0 1px rgba(0, 0, 0, 0.3),
         6px -6px 0 -1px #ffffff,
-        6px -6px 0 1px #b07cc9,
+        6px -6px 0 1px rgba(0, 0, 0, 0.3),
         0 1px 3px rgba(0, 0, 0, 0.4);
 }

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
+import { NgbActiveModal, NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
 import { environment } from 'environments/environment';
 import Swal from 'sweetalert2';
 
@@ -17,7 +17,7 @@ describe('ModificarUsuarioComponent', () => {
   const vendedor: VendedorDTO = { codigo: '001', tipo: '0', nombre: 'Juan Perez' } as VendedorDTO;
   const usuario: Usuario = {
     id: 1, username: 'jperez', email: 'j@dipalza.cl', codigoVendedor: '001', tipoVendedor: '0',
-    nombreVendedor: 'Juan Perez', enabled: true, locked: false, createdAt: null, nombre: null
+    nombreVendedor: 'Juan Perez', enabled: true, locked: false, createdAt: null, nombre: null, colorVendedor: '#112233'
   };
 
   beforeEach(async () => {
@@ -33,6 +33,7 @@ describe('ModificarUsuarioComponent', () => {
     fixture.detectChanges();
 
     httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([vendedor]);
+    httpMock.expectOne(`${environment.apiUrl}/vendedores/colores`).flush([]);
   });
 
   afterEach(() => {
@@ -101,5 +102,100 @@ describe('ModificarUsuarioComponent', () => {
       icon: 'error',
       title: 'Ya existe un usuario con ese correo'
     }));
+  });
+
+  it('modificar_sinTocarColor_noLoQuita', () => {
+    expect(component.colorVendedor).toBe('#112233');
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios/1`);
+    expect('colorVendedor' in req.request.body).toBeFalse();
+    req.flush(usuario);
+  });
+
+  it('modificar_automatico_enviaVacio', () => {
+    component.colorVendedor = null;
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios/1`);
+    expect(req.request.body.colorVendedor).toBe('');
+    req.flush(usuario);
+  });
+
+  it('modificar_otroColor_loEnvia', () => {
+    component.colorVendedor = '#445566';
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios/1`);
+    expect(req.request.body.colorVendedor).toBe('#445566');
+    req.flush(usuario);
+  });
+
+  it('modificar_noVendedor_noEnviaColor', () => {
+    component.colorVendedor = null;
+    component.esVendedorControl.setValue(false);
+    component.form.patchValue({ nombre: 'Luis' });
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios/1`);
+    expect('colorVendedor' in req.request.body).toBeFalse();
+    req.flush(usuario);
+  });
+
+  it('modificar_colorOcupado_noEnvia', () => {
+    component.ocupados = [{ codigo: '002', tipo: '0', nombre: 'Ana Soto', color: '#445566' }];
+    component.colorVendedor = '#445566';
+
+    component.submit();
+
+    httpMock.expectNone(`${environment.apiUrl}/usuarios/1`);
+  });
+
+  it('modificar_error409_muestraMensaje', () => {
+    const swalSpy = spyOn(Swal, 'fire');
+    component.colorVendedor = '#445566';
+
+    component.submit();
+
+    httpMock.expectOne(`${environment.apiUrl}/usuarios/1`)
+      .flush({ message: 'Ese color ya lo usa el vendedor Ana Soto.' }, { status: 409, statusText: 'Conflict' });
+
+    expect(swalSpy).toHaveBeenCalledWith(jasmine.objectContaining({
+      toast: true,
+      icon: 'error',
+      title: 'Ese color ya lo usa el vendedor Ana Soto.'
+    }));
+  });
+
+  it('modificar_cambioDeVendedor_usaElColorDelNuevoYNoLoEnvia', () => {
+    const ana = { codigo: '002', tipo: '0', nombre: 'Ana Soto', color: '#0000ff' } as VendedorDTO;
+    // El vendedor actual (001, #112233) figura como ocupado; al pasar a Ana ya no debe estorbar.
+    component.ocupados = [{ codigo: '001', tipo: '0', nombre: 'Juan Perez', color: '#112233' }];
+
+    component.seleccionarVendedor({ item: ana } as NgbTypeaheadSelectItemEvent<VendedorDTO>);
+
+    expect(component.colorVendedor).toBe('#0000ff');
+    expect(component.conflictoColor).toBeNull();
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios/1`);
+    expect(req.request.body.codigoVendedor).toBe('002');
+    expect('colorVendedor' in req.request.body).toBeFalse();
+    req.flush(usuario);
+  });
+
+  it('modificar_mismoColorEnOtraMayuscula_noLoEnvia', () => {
+    component.colorVendedor = '#112233'.toUpperCase();
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios/1`);
+    expect('colorVendedor' in req.request.body).toBeFalse();
+    req.flush(usuario);
   });
 });

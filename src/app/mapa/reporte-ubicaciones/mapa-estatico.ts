@@ -1,5 +1,6 @@
 import * as L from 'leaflet';
 import { MAPA_CONFIG } from '../mapa.config';
+import { COLOR_NODO_FIN, COLOR_NODO_INICIO, COLOR_NODO_PARADA } from '../detectar-paradas';
 import { DiaReporte } from './datos-reporte';
 
 export const ANCHO_MAPA_PX = 1600;
@@ -147,12 +148,18 @@ export async function renderizarMapaDia(
   ctx.stroke();
   ctx.restore();
 
-  const circulo = (x: number, y: number, radio: number, relleno: string) => {
+  // Los puntos del recorrido son triángulos, como en el mapa (no se confunden con el color del vendedor).
+  const triangulo = (x: number, y: number, lado: number, relleno: string) => {
+    const alto = lado * Math.sqrt(3) / 2;
     ctx.beginPath();
-    ctx.arc(x, y, radio, 0, Math.PI * 2);
+    ctx.moveTo(x, y - alto * 2 / 3);
+    ctx.lineTo(x + lado / 2, y + alto / 3);
+    ctx.lineTo(x - lado / 2, y + alto / 3);
+    ctx.closePath();
     ctx.fillStyle = relleno;
     ctx.fill();
     ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
     ctx.strokeStyle = '#fff';
     ctx.stroke();
   };
@@ -161,8 +168,8 @@ export async function renderizarMapaDia(
   if (dia.posiciones.length) {
     const ini = aPantalla(dia.posiciones[0]);
     const fin = aPantalla(dia.posiciones[dia.posiciones.length - 1]);
-    circulo(ini.x, ini.y, 9, '#2ecc71');
-    circulo(fin.x, fin.y, 9, '#e74c3c');
+    triangulo(ini.x, ini.y, 20, COLOR_NODO_INICIO);
+    triangulo(fin.x, fin.y, 20, COLOR_NODO_FIN);
   }
 
   // 4. Paradas numeradas.
@@ -171,9 +178,13 @@ export async function renderizarMapaDia(
   ctx.textBaseline = 'middle';
   dia.paradas.forEach((pa, i) => {
     const { x, y } = aPantalla(pa);
-    circulo(x, y, 13, color);
+    triangulo(x, y, 32, COLOR_NODO_PARADA);
+    // Contorno oscuro bajo el número: blanco sobre azul tenue no se lee solo (igual que en el mapa).
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)';
+    ctx.strokeText(String(i + 1), x, y + 3);
     ctx.fillStyle = '#fff';
-    ctx.fillText(String(i + 1), x, y);
+    ctx.fillText(String(i + 1), x, y + 3);
   });
 
   // 5. Atribución.

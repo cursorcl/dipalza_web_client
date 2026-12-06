@@ -16,6 +16,8 @@ export interface VendedorReporte {
   codigo: string;
   tipo: string;
   nombre: string;
+  /** Color elegido en el padrón (#rrggbb); null/ausente = automático. */
+  color?: string | null;
 }
 
 export const FILAS_INDICE_POR_PAGINA = 30;

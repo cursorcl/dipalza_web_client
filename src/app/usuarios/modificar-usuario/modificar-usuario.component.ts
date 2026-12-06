@@ -1,17 +1,17 @@
 import { Component, Input, OnInit } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { NgbActiveModal, NgbTypeahead, NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
 import { Observable, OperatorFunction, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { VendedorDTO } from 'app/mapa/models/model';
 import { VendedorService } from 'app/mapa/vendedor.service';
 import { UsuariosService } from '../usuarios.service';
-import { ActualizarUsuarioPayload, Usuario } from '../models/model';
-import { mostrarErrorToast } from '../toast.util';
+import { ActualizarUsuarioPayload, Usuario, VendedorColorDTO } from '../models/model';
+import { mensajeError, mostrarErrorToast } from '../toast.util';
+import { SelectorColorVendedorComponent, buscarConflictoColor } from '../selector-color-vendedor/selector-color-vendedor.component';
 
 @Component({
   selector: 'app-modificar-usuario',
-  imports: [ReactiveFormsModule, NgbTypeahead],
+  imports: [ReactiveFormsModule, NgbTypeahead, SelectorColorVendedorComponent],
   templateUrl: './modificar-usuario.component.html',
   styleUrl: './modificar-usuario.component.scss'
 })
@@ -26,6 +26,11 @@ export class ModificarUsuarioComponent implements OnInit {
   // false: no es vendedor y el nombre se ingresa a mano (obligatorio).
   esVendedorControl = new FormControl<boolean>(true, { nonNullable: true });
   intentoGuardar = false;
+  // Color del pin del vendedor; null = Automático. El inicial sirve para no reenviarlo si no cambia.
+  colorVendedor: string | null = null;
+  // Color con el que arranca el selector (el del usuario o el del vendedor elegido después).
+  colorInicial: string | null = null;
+  ocupados: VendedorColorDTO[] = [];
 
   loading = false;
 
@@ -49,6 +54,14 @@ export class ModificarUsuarioComponent implements OnInit {
       email: this.usuario.email ?? '',
       enabled: this.usuario.enabled,
       locked: this.usuario.locked
+    });
+
+    this.colorInicial = this.usuario.colorVendedor || null;
+    this.colorVendedor = this.colorInicial;
+    this.usuariosService.coloresOcupados().subscribe({
+      next: (ocupados) => { this.ocupados = ocupados; },
+      // Sin el listado no hay aviso en línea; el servidor igual rechaza un color repetido (409).
+      error: () => { this.ocupados = []; }
     });
 
     this.vendedorService.getVendedores().subscribe({
@@ -95,6 +108,12 @@ export class ModificarUsuarioComponent implements OnInit {
     return this.esVendedorControl.value && !this.vendedorSeleccionado;
   }
 
+  // Color en uso por otro vendedor activo (solo aplica si es vendedor y hay uno elegido).
+  get conflictoColor(): VendedorColorDTO | null {
+    const v = this.esVendedorControl.value ? this.vendedorSeleccionado : null;
+    return v ? buscarConflictoColor(this.colorVendedor, v.codigo, v.tipo, this.ocupados) : null;
+  }
+
   buscarVendedor: OperatorFunction<string, readonly VendedorDTO[]> = (text$: Observable<string>) =>
     text$.pipe(
       debounceTime(200),
@@ -114,11 +133,14 @@ export class ModificarUsuarioComponent implements OnInit {
 
   seleccionarVendedor(event: NgbTypeaheadSelectItemEvent<VendedorDTO>): void {
     this.vendedorSeleccionado = event.item;
+    // El selector parte del color que ya tiene el vendedor elegido; así no se compara contra el del vendedor anterior.
+    this.colorInicial = event.item.color || null;
+    this.colorVendedor = this.colorInicial;
   }
 
   submit(): void {
     this.intentoGuardar = true;
-    if (this.form.invalid || this.faltaVendedor) {
+    if (this.form.invalid || this.faltaVendedor || this.conflictoColor) {
       this.form.markAllAsTouched();
       return;
     }
@@ -133,17 +155,19 @@ export class ModificarUsuarioComponent implements OnInit {
       enabled: this.form.get('enabled')?.value,
       locked: this.form.get('locked')?.value
     };
+    // Ausente = sin cambios; '' = quitar el color (Automático).
+    if (vendedor && this.colorVendedor?.toLowerCase() !== this.colorInicial?.toLowerCase()) {
+      payload.colorVendedor = this.colorVendedor ?? '';
+    }
 
     this.usuariosService.actualizar(this.usuario.id, payload).subscribe({
       next: (usuario) => {
         this.loading = false;
         this.activeModal.close(usuario);
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err: unknown) => {
         this.loading = false;
-        mostrarErrorToast(err.status === 400 && err.error?.message
-          ? err.error.message
-          : 'No se pudo modificar el usuario. Intente nuevamente.');
+        mostrarErrorToast(mensajeError(err, 'No se pudo modificar el usuario. Intente nuevamente.'));
       }
     });
   }

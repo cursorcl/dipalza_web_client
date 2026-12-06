@@ -66,7 +66,7 @@ export class ReporteUbicacionesService {
       if (dias.length === 0) informar(0);
 
       const imagenes: string[] = [];
-      const color = colorForVendedor(`${vendedor.codigo}_${vendedor.tipo}`);
+      const color = vendedor.color ?? colorForVendedor(`${vendedor.codigo}_${vendedor.tipo}`);
       for (let d = 0; d < dias.length; d++) {
         this.verificarCancelacion(senal);
         informar(d + 1);

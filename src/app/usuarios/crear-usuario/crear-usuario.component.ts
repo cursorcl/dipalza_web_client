@@ -1,17 +1,17 @@
 import { Component, OnInit } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { NgbActiveModal, NgbTypeahead, NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
 import { Observable, OperatorFunction, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { VendedorDTO } from 'app/mapa/models/model';
 import { VendedorService } from 'app/mapa/vendedor.service';
 import { UsuariosService } from '../usuarios.service';
-import { CrearUsuarioPayload } from '../models/model';
-import { mostrarErrorToast } from '../toast.util';
+import { CrearUsuarioPayload, VendedorColorDTO } from '../models/model';
+import { mensajeError, mostrarErrorToast } from '../toast.util';
+import { SelectorColorVendedorComponent, buscarConflictoColor } from '../selector-color-vendedor/selector-color-vendedor.component';
 
 @Component({
   selector: 'app-crear-usuario',
-  imports: [ReactiveFormsModule, NgbTypeahead],
+  imports: [ReactiveFormsModule, NgbTypeahead, SelectorColorVendedorComponent],
   templateUrl: './crear-usuario.component.html',
   styleUrl: './crear-usuario.component.scss'
 })
@@ -24,6 +24,11 @@ export class CrearUsuarioComponent implements OnInit {
   // false: no es vendedor y el nombre se ingresa a mano (obligatorio).
   esVendedorControl = new FormControl<boolean>(true, { nonNullable: true });
   intentoGuardar = false;
+  // Color elegido para el pin del vendedor; null = Automático.
+  colorVendedor: string | null = null;
+  /** Color con que se precargó el vendedor elegido (null = Automático). */
+  colorInicial: string | null = null;
+  ocupados: VendedorColorDTO[] = [];
 
   loading = false;
 
@@ -44,6 +49,11 @@ export class CrearUsuarioComponent implements OnInit {
     this.vendedorService.getVendedores().subscribe({
       next: (vendedores) => { this.vendedores = vendedores; },
       error: () => { mostrarErrorToast('No se pudo cargar la lista de vendedores.'); }
+    });
+    this.usuariosService.coloresOcupados().subscribe({
+      next: (ocupados) => { this.ocupados = ocupados; },
+      // Sin el listado no hay aviso en línea; el servidor igual rechaza un color repetido (409).
+      error: () => { this.ocupados = []; }
     });
     this.buscadorVendedorControl.valueChanges.subscribe(v => {
       if (v !== this.vendedorSeleccionado) {
@@ -73,6 +83,12 @@ export class CrearUsuarioComponent implements OnInit {
     return this.esVendedorControl.value && !this.vendedorSeleccionado;
   }
 
+  // Color en uso por otro vendedor activo (solo aplica si es vendedor y ya eligió uno).
+  get conflictoColor(): VendedorColorDTO | null {
+    const v = this.esVendedorControl.value ? this.vendedorSeleccionado : null;
+    return v ? buscarConflictoColor(this.colorVendedor, v.codigo, v.tipo, this.ocupados) : null;
+  }
+
   buscarVendedor: OperatorFunction<string, readonly VendedorDTO[]> = (text$: Observable<string>) =>
     text$.pipe(
       debounceTime(200),
@@ -92,6 +108,9 @@ export class CrearUsuarioComponent implements OnInit {
 
   seleccionarVendedor(event: NgbTypeaheadSelectItemEvent<VendedorDTO>): void {
     this.vendedorSeleccionado = event.item;
+    // Precarga el color que ya tiene el vendedor (null = Automático).
+    this.colorInicial = event.item.color || null;
+    this.colorVendedor = this.colorInicial;
   }
 
   generarClave(): void {
@@ -112,7 +131,7 @@ export class CrearUsuarioComponent implements OnInit {
 
   submit(): void {
     this.intentoGuardar = true;
-    if (this.form.invalid || this.faltaVendedor) {
+    if (this.form.invalid || this.faltaVendedor || this.conflictoColor) {
       this.form.markAllAsTouched();
       return;
     }
@@ -127,17 +146,19 @@ export class CrearUsuarioComponent implements OnInit {
       password: this.form.get('password')?.value,
       nombre: vendedor ? vendedor.nombre : this.form.get('nombre')?.value?.trim()
     };
+    // Ausente = sin cambios; '' = quitar el color (Automático).
+    if (vendedor && this.colorVendedor?.toLowerCase() !== this.colorInicial?.toLowerCase()) {
+      payload.colorVendedor = this.colorVendedor ?? '';
+    }
 
     this.usuariosService.crear(payload).subscribe({
       next: (result) => {
         this.loading = false;
         this.activeModal.close(result);
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err: unknown) => {
         this.loading = false;
-        mostrarErrorToast(err.status === 400 && err.error?.message
-          ? err.error.message
-          : 'No se pudo crear el usuario. Intente nuevamente.');
+        mostrarErrorToast(mensajeError(err, 'No se pudo crear el usuario. Intente nuevamente.'));
       }
     });
   }

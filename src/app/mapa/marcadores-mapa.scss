@@ -1,0 +1,168 @@
+// Estilos de los marcadores, tooltips y popups que Leaflet agrega al mapa fuera del árbol
+// de Angular. Son globales (antes eran ::ng-deep en mapa.component.scss); viven aquí para que
+// el estilo del componente no supere el presupuesto anyComponentStyle (4 kB) del build.
+
+/* Elimina el cuadro blanco, bordes y sombras del tooltip de Leaflet */
+.tooltip-vendedor-clean {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+/* Elimina la flecha/triángulo del tooltip */
+.tooltip-vendedor-clean::before {
+    display: none !important;
+}
+
+/* Estiliza el texto para legibilidad */
+.label-minimal {
+    text-align: center;
+    /* El shadow permite leer el texto sin necesidad de un cuadro de fondo */
+    text-shadow: 1px 1px 1px white, -1px -1px 1px white, 0 0 5px white;
+}
+
+.label-minimal .nombre {
+    font-weight: bold;
+    font-size: 13px;
+    color: #2c3e50;
+    line-height: 1;
+}
+
+.label-minimal .tiempo {
+    font-size: 11px;
+    color: #d35400;
+    font-weight: 600;
+}
+
+/* Elimina el cuadro blanco por defecto de Leaflet para los divIcon numerados */
+.custom-nodo-parada-icon {
+    background: transparent !important;
+    border: none !important;
+}
+
+.nodo-parada-triangulo {
+    display: block;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+/* Resaltado temporal al centrar el mapa en un punto (doble clic en la tabla de tramos) */
+.custom-resaltado-punto-icon {
+    background: transparent !important;
+    border: none !important;
+}
+
+.resaltado-punto-pulso {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(52, 152, 219, 0.5);
+    border: 3px solid #3498db;
+    animation: resaltado-pulso 1.5s ease-out;
+}
+
+@keyframes resaltado-pulso {
+    0% {
+        transform: scale(0.3);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1.6);
+        opacity: 0;
+    }
+}
+
+// Popup del cliente con forma de tarjeta (el HTML lo arma contenidoPopupCliente).
+.popup-cliente {
+    min-width: 180px;
+
+    .popup-cliente__titulo {
+        font-size: 15px;
+        font-weight: 600;
+        color: #212529;
+        line-height: 1.3;
+        margin-bottom: 4px;
+    }
+
+    .popup-cliente__detalle {
+        font-size: 12px;
+        color: #6c757d;
+        line-height: 1.5;
+    }
+}
+
+.venta-badge {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 12px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+    border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+    white-space: nowrap;
+}
+
+.popup-ventas .lista-ventas {
+    list-style: none;
+    margin: 4px 0;
+    padding: 0;
+}
+
+/* 3 filas visibles (28 px c/u); el resto con scroll. */
+.popup-ventas .lista-ventas.con-scroll {
+    max-height: 84px;
+    overflow-y: auto;
+}
+
+.popup-ventas .lista-ventas li {
+    line-height: 22px;
+    padding: 3px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.popup-ventas .lista-ventas li.activa,
+.popup-ventas .lista-ventas li:hover {
+    background: #f0e6f6;
+}
+
+.popup-ventas .titulo-ventas {
+    font-weight: bold;
+}
+
+.popup-ventas .detalle-venta {
+    border-top: 1px solid #ddd;
+    margin-top: 4px;
+    padding-top: 4px;
+}
+
+.popup-ventas .contenido-ventas > .detalle-venta:first-child {
+    border-top: none;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+// Venta a más del umbral de distancia de su cliente: cuadrado en vez de círculo (mismo color del vendedor).
+.venta-badge-lejos {
+    border-radius: 2px;
+}
+
+/* Varias ventas en un punto: "pila" de dos hojas desplazadas detrás del marcador. */
+.venta-badge-pila {
+    position: relative;
+    box-shadow:
+        3px -3px 0 -1px #ffffff,
+        3px -3px 0 1px rgba(0, 0, 0, 0.3),
+        6px -6px 0 -1px #ffffff,
+        6px -6px 0 1px rgba(0, 0, 0, 0.3),
+        0 1px 3px rgba(0, 0, 0, 0.4);
+}

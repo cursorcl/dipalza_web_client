@@ -10,6 +10,7 @@ import { VerUsuarioComponent } from '../ver-usuario/ver-usuario.component';
 import { CrearUsuarioComponent } from '../crear-usuario/crear-usuario.component';
 import { ModificarUsuarioComponent } from '../modificar-usuario/modificar-usuario.component';
 import { mostrarAvisoToast, mostrarErrorToast } from '../toast.util';
+import { colorAutomaticoHex } from 'app/mapa/vendor-color';
 
 @Component({
   selector: 'app-listado-usuarios',
@@ -28,6 +29,14 @@ export class ListadoUsuariosComponent implements OnInit {
   private usuariosService = inject(UsuariosService);
   private destroyRef = inject(DestroyRef);
   private modalService = inject(NgbModal);
+
+  /** Color del vendedor en el mapa: el elegido o, si no tiene, el automático; null si no es vendedor. */
+  colorDe(usuario: Usuario): string | null {
+    if (!usuario.codigoVendedor || !usuario.tipoVendedor) {
+      return null;
+    }
+    return usuario.colorVendedor || colorAutomaticoHex(usuario.codigoVendedor, usuario.tipoVendedor);
+  }
 
   ngOnInit(): void {
     this.cargar();

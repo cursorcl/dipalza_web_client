@@ -1,4 +1,4 @@
-import { colorForVendedor, colorVendedor } from './vendor-color';
+import { colorAutomaticoHex, colorForVendedor, colorVendedor, hslAHex } from './vendor-color';
 
 describe('colorForVendedor', () => {
   it('devuelve siempre el mismo color para la misma key', () => {
@@ -43,5 +43,18 @@ describe('colorVendedor', () => {
     expect(colorVendedor(padron, '002', '0')).toBe(colorForVendedor('002_0'));
     expect(colorVendedor(padron, '999', '0')).toBe(colorForVendedor('999_0'));
     expect(colorVendedor(padron, '001', '1')).toBe(colorForVendedor('001_1'));
+  });
+});
+
+describe('colorAutomaticoHex', () => {
+  it('convierte el automático del mapa a #rrggbb (mismo color que el pin)', () => {
+    // hsl(0, 70%, 50%) = #d92626
+    expect(hslAHex('hsl(0, 70%, 50%)')).toBe('#d92626');
+    expect(hslAHex('hsl(120, 70%, 50%)')).toBe('#26d926');
+  });
+
+  it('usa la misma clave codigo_tipo que el mapa', () => {
+    expect(colorAutomaticoHex('001', '1')).toBe(hslAHex(colorForVendedor('001_1')));
+    expect(colorAutomaticoHex('001', '1')).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

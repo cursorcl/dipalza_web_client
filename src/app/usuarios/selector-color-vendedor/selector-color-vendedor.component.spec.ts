@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { SelectorColorVendedorComponent } from './selector-color-vendedor.component';
 import { VendedorColorDTO } from '../models/model';
+import { colorAutomaticoHex } from 'app/mapa/vendor-color';
 
 describe('SelectorColorVendedorComponent', () => {
   let fixture: ComponentFixture<SelectorColorVendedorComponent>;
@@ -73,5 +74,14 @@ describe('SelectorColorVendedorComponent', () => {
 
     expect(component.conflicto).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Ese color ya lo usa');
+  });
+
+  it('automatico_muestraElColorPorDefectoDelVendedor', () => {
+    fixture.componentRef.setInput('color', null);
+    fixture.detectChanges();
+
+    const esperado = colorAutomaticoHex('001', '0');
+    expect(input().value).toBe(esperado);
+    expect(fixture.nativeElement.querySelector('svg path').getAttribute('fill')).toBe(esperado);
   });
 });

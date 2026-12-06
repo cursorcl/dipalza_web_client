@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { VendedorColorDTO } from '../models/model';
+import { colorAutomaticoHex } from 'app/mapa/vendor-color';
 
 /** Vendedor distinto al indicado que ya usa ese color (sin distinguir mayúsculas), o null. */
 export function buscarConflictoColor(
@@ -29,8 +30,10 @@ export class SelectorColorVendedorComponent {
   @Input() ocupados: VendedorColorDTO[] = [];
   @Output() colorCambiado = new EventEmitter<string | null>();
 
-  // Color neutro del pin y del selector mientras está en Automático.
-  readonly colorNeutro = '#9e9e9e';
+  /** Color por defecto del vendedor (el que usa el mapa mientras está en Automático). */
+  get colorAutomatico(): string {
+    return this.codigoVendedor && this.tipoVendedor ? colorAutomaticoHex(this.codigoVendedor, this.tipoVendedor) : '#9e9e9e';
+  }
 
   get conflicto(): VendedorColorDTO | null {
     return buscarConflictoColor(this.color, this.codigoVendedor, this.tipoVendedor, this.ocupados);

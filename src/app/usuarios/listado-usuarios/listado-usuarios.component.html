@@ -43,7 +43,13 @@
                     </ngx-datatable-column>
                     <ngx-datatable-column name="Vendedor" headerClass="align-center-header" prop="nombreVendedor">
                         <ng-template let-row="row" ngx-datatable-cell-template>
-                            <div>{{ row.nombreVendedor || '-' }}</div>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (colorDe(row); as color) {
+                                    <span class="color-vendedor" [style.background-color]="color"
+                                        [title]="row.colorVendedor ? 'Color en el mapa: ' + color : 'Color en el mapa: automático'" aria-hidden="true"></span>
+                                }
+                                <span>{{ row.nombreVendedor || '-' }}</span>
+                            </div>
                         </ng-template>
                     </ngx-datatable-column>
                     <ngx-datatable-column name="Habilitado" headerClass="align-center-header" cellClass="align-center-cell">

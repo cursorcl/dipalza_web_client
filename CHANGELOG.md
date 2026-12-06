@@ -1,3 +1,15 @@
+# [1.34.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.33.0...v1.34.0) (2026-12-06)
+
+
+### Bug Fixes
+
+* estilos de marcadores del mapa en hoja global (presupuesto de 4 kB) ([#64](https://github.com/cursorcl/dipalza_web_client/issues/64)) ([0c3171a](https://github.com/cursorcl/dipalza_web_client/commit/0c3171a8ca709300c836e4a82362b663f1a5eb0c))
+
+
+### Features
+
+* simbología del mapa con un botón (i) en la barra ([#63](https://github.com/cursorcl/dipalza_web_client/issues/63)) ([7f51597](https://github.com/cursorcl/dipalza_web_client/commit/7f51597f45c996fa0108d98690a64845c484cee6))
+
 # [1.33.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.32.0...v1.33.0) (2026-12-06)
 
 

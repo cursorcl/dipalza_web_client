@@ -1,3 +1,10 @@
+# [1.33.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.32.0...v1.33.0) (2026-12-06)
+
+
+### Features
+
+* color por vendedor elegido en usuarios y usado en el mapa ([#62](https://github.com/cursorcl/dipalza_web_client/issues/62)) ([0253b3a](https://github.com/cursorcl/dipalza_web_client/commit/0253b3a6baef780d32ced5677052cbd48011161e))
+
 # [1.32.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.31.0...v1.32.0) (2026-12-06)
 
 

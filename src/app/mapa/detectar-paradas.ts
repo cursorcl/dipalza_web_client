@@ -100,3 +100,14 @@ export function detectarParadas(
 
   return nodosSinNumero.map((nodo, indice) => ({ ...nodo, numero: indice + 1 }));
 }
+
+/** Colores fijos de los puntos del recorrido (la línea lleva el color del vendedor). */
+export const COLOR_NODO_INICIO = '#2ecc71';
+export const COLOR_NODO_FIN = '#e74c3c';
+export const COLOR_NODO_PARADA = '#85c1e9';
+
+export function colorNodo(nodo: Pick<NodoParada, 'esInicio' | 'esFin'>): string {
+  if (nodo.esInicio) return COLOR_NODO_INICIO;
+  if (nodo.esFin) return COLOR_NODO_FIN;
+  return COLOR_NODO_PARADA;
+}

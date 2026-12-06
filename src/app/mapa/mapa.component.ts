@@ -9,7 +9,7 @@ import { PositionsService } from './positions.service';
 import { VendedorService } from './vendedor.service';
 import { TimeFormatter } from 'app/utils/time-formatter';
 import { colorVendedor } from './vendor-color';
-import { detectarParadas, NodoParada } from './detectar-paradas';
+import { colorNodo, detectarParadas, NodoParada } from './detectar-paradas';
 import { agruparVentasPorLugar, etiquetaGrupo, GrupoVentas, resumenGrupo } from './agrupar-ventas';
 import { VendorListComponent } from './vendor-list/vendor-list.component';
 import { TramosTableComponent } from './tramos-table/tramos-table.component';
@@ -495,10 +495,9 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
 
     const nodos = detectarParadas(puntos);
     nodos.forEach(nodo => {
-      const colorFondo = nodo.esInicio ? '#2ecc71' : nodo.esFin ? '#e74c3c' : color;
       const marker = L.marker([nodo.latitud, nodo.longitud], {
         keyboard: false,
-        icon: this.crearIconoNodo(nodo.numero, colorFondo)
+        icon: this.crearIconoNodo(nodo.numero, colorNodo(nodo))
       });
 
       const horaComienzo = new Date(nodo.comienzo).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });

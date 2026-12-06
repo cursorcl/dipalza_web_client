@@ -1,5 +1,6 @@
 import * as L from 'leaflet';
 import { MAPA_CONFIG } from '../mapa.config';
+import { COLOR_NODO_FIN, COLOR_NODO_INICIO, COLOR_NODO_PARADA } from '../detectar-paradas';
 import { DiaReporte } from './datos-reporte';
 
 export const ANCHO_MAPA_PX = 1600;
@@ -161,8 +162,8 @@ export async function renderizarMapaDia(
   if (dia.posiciones.length) {
     const ini = aPantalla(dia.posiciones[0]);
     const fin = aPantalla(dia.posiciones[dia.posiciones.length - 1]);
-    circulo(ini.x, ini.y, 9, '#2ecc71');
-    circulo(fin.x, fin.y, 9, '#e74c3c');
+    circulo(ini.x, ini.y, 9, COLOR_NODO_INICIO);
+    circulo(fin.x, fin.y, 9, COLOR_NODO_FIN);
   }
 
   // 4. Paradas numeradas.
@@ -171,7 +172,7 @@ export async function renderizarMapaDia(
   ctx.textBaseline = 'middle';
   dia.paradas.forEach((pa, i) => {
     const { x, y } = aPantalla(pa);
-    circulo(x, y, 13, color);
+    circulo(x, y, 13, COLOR_NODO_PARADA);
     ctx.fillStyle = '#fff';
     ctx.fillText(String(i + 1), x, y);
   });

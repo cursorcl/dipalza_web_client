@@ -100,6 +100,8 @@ export interface ClientePosicionDTO {
     registradaEn: string;
     codigoVendedorRegistro: string;
     tipoVendedorRegistro: string;
+    /** Vendedor asignado al cliente (cliente.codigo_vendedor); null con un server anterior. */
+    codigoVendedorCliente?: string | null;
 }
 
 export interface ClientesPosicionesDTO {

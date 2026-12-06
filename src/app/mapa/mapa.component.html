@@ -21,7 +21,15 @@
         (click)="abrirReporte()">
         <i class="fas fa-print" aria-hidden="true"></i>
       </button>
+      <button type="button" class="herramientas-mapa__btn" [class.herramientas-mapa__btn--activo]="simbologiaVisible()"
+        title="Simbología" aria-label="Simbología" aria-controls="simbologia-mapa" [attr.aria-expanded]="simbologiaVisible()"
+        (click)="alternarSimbologia()">
+        <i class="fas fa-info" aria-hidden="true"></i>
+      </button>
     </div>
+    @if (simbologiaVisible()) {
+      <app-simbologia-mapa (cerrar)="simbologiaVisible.set(false)"></app-simbologia-mapa>
+    }
     @if (historialAbierto()) {
       <app-historial-panel
         [vendedorNombre]="historialVendedor()?.vendedorNombre ?? ''"

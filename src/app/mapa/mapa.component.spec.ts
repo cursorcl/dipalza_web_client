@@ -37,6 +37,23 @@ describe('MapaComponent', () => {
     expect(leyenda.textContent!.replace(/\s+/g, ' ').trim()).toBe('Viendo JORGE ZAMORA del día 21/11/2026');
   });
 
+  it('simbologia_botonInfoMuestraYOcultaElPanel', () => {
+    fixture.detectChanges();
+    const boton: HTMLButtonElement = fixture.nativeElement.querySelector('button[aria-label="Simbología"]');
+    expect(boton).not.toBeNull();
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.nativeElement.querySelector('app-simbologia-mapa')).toBeNull();
+
+    boton.click();
+    fixture.detectChanges();
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('app-simbologia-mapa')).not.toBeNull();
+
+    (fixture.nativeElement.querySelector('.simbologia__cerrar') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-simbologia-mapa')).toBeNull();
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });
@@ -1269,10 +1286,10 @@ describe('MapaComponent', () => {
       TestBed.inject(HttpTestingController).match(r => r.url === urlClientes);
     });
 
-    it('la barra del zoom queda con +, −, Clientes y Reporte en ese orden', () => {
+    it('la barra del zoom queda con +, −, Clientes, Reporte y Simbología en ese orden', () => {
       const esquina: HTMLElement = fixture.nativeElement.querySelector('.leaflet-top.leaflet-left');
       const titulos = Array.from(esquina.querySelectorAll('a, button')).map(b => b.getAttribute('title'));
-      expect(titulos).toEqual(['Acercar', 'Alejar', 'Clientes', 'Reporte de ubicaciones']);
+      expect(titulos).toEqual(['Acercar', 'Alejar', 'Clientes', 'Reporte de ubicaciones', 'Simbología']);
     });
 
     it('el botón de impresora abre el reporte de ubicaciones', () => {

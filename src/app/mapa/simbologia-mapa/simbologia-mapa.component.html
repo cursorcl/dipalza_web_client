@@ -1,0 +1,23 @@
+<section id="simbologia-mapa" class="simbologia" role="region" aria-labelledby="simbologia-titulo">
+  <header class="simbologia__header">
+    <h2 id="simbologia-titulo" class="simbologia__titulo">Simbología</h2>
+    <button type="button" class="simbologia__cerrar" aria-label="Cerrar simbología" title="Cerrar" (click)="cerrar.emit()">
+      <i class="fas fa-times" aria-hidden="true"></i>
+    </button>
+  </header>
+  <p class="simbologia__nota">
+    <span class="simbologia__color" [style.background-color]="'#e67e22'" aria-hidden="true"></span>
+    Este color es de ejemplo: cada vendedor usa el suyo (se elige en Usuarios). Sus clientes llevan el mismo color.
+  </p>
+  @for (grupo of grupos; track grupo.titulo) {
+    <h3 class="simbologia__grupo">{{ grupo.titulo }}</h3>
+    <ul class="simbologia__lista">
+      @for (s of grupo.simbolos; track s.texto) {
+        <li class="simbologia__item">
+          <span class="simbologia__muestra" aria-hidden="true" [innerHTML]="s.muestra"></span>
+          <span class="simbologia__texto">{{ s.texto }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

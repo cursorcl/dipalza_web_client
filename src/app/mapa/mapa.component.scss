@@ -109,13 +109,40 @@
     }
 }
 
-.selector-vista {
+.barra-mapa {
     position: absolute;
     top: 10px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 1000;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    // Deja libre el ancho de la lista de vendedores (280px + 16px de margen) a cada lado.
+    max-width: calc(100% - 2 * (280px + 16px + 8px));
+}
+
+.selector-vista {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.selector-clientes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    background: #ffffff;
+    border-radius: 4px;
+
+    .contador-clientes {
+        padding-right: 8px;
+        font-size: 12px;
+
+        &.vacio {
+            padding-right: 0;
+        }
+    }
 }
 
 ::ng-deep .venta-badge {

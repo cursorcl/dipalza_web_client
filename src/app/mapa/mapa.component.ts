@@ -16,18 +16,14 @@ import { TramosTableComponent } from './tramos-table/tramos-table.component';
 import { HistorialPanelComponent } from './historial-panel/historial-panel.component';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { contenidoPopupCliente, escaparHtml, nombreVendedorRegistro, textoContador } from './capa-clientes';
+import { ClientesPosicionService } from './clientes-posicion.service';
+import { colorGrupoVentas, etiquetaDistancia } from './distancia-venta';
 
 type VistaMapa = 'recorrido' | 'ventas' | 'ambos';
 const muestraRecorrido = (v: VistaMapa) => v !== 'ventas';
 const muestraVentas = (v: VistaMapa) => v !== 'recorrido';
 interface ConsultaMapa { codigo: string; tipo: string; nombre: string; fecha: string; }
-
-/** Color de los marcadores de venta: distinto al de paradas, inicio (verde) y fin (rojo). */
-const COLOR_VENTA = '#8e44ad';
-
-function escaparHtml(texto: string): string {
-  return texto.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-}
 
 @Component({
   selector: 'app-mapa',
@@ -47,6 +43,8 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   // Capa independiente de la del recorrido: hoy se muestra una u otra según
   // `vista`, pero quedan separadas para poder mostrarlas juntas más adelante.
   private ventasLayer: L.LayerGroup = L.layerGroup();
+  private clientesLayer: L.LayerGroup = L.layerGroup();
+  private clientesSolicitud = 0;
   private tooltipRefreshInterval?: ReturnType<typeof setInterval>;
   vendedores = signal<VendedorListItem[]>([]);
   private padronVendedores: VendedorDTO[] = [];
@@ -67,6 +65,10 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   /** Vendedor y día consultados (recorrido o ventas); null si no hay ninguno. */
   consulta = signal<ConsultaMapa | null>(null);
 
+  clientesVisibles = signal(false);
+  /** "N de M clientes registrados" solo cuando hay un vendedor consultado; null si no. */
+  contadorClientes = signal<string | null>(null);
+
   historialAbierto = signal(false);
   historialVendedor = signal<VendedorListItem | null>(null);
   historialFechas = signal<HistorialResumenDiaDTO[]>([]);
@@ -76,6 +78,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   private wsPosicionService = inject(WSPositionService);
   private positionService = inject(PositionsService);
   private vendedorService = inject(VendedorService);
+  private clientesService = inject(ClientesPosicionService);
   private destroyRef = inject(DestroyRef);
   private modalService = inject(NgbModal);
   private reporteAbierto = false;
@@ -378,7 +381,11 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     // Track that this key is the currently desired selection
     this.desiredSelection = key;
 
+    const codigoAnterior = this.consulta()?.codigo;
     this.consulta.set({ codigo: vendedor.codigo, tipo: vendedor.tipo, nombre: vendedor.nombre, fecha });
+    if (codigoAnterior !== vendedor.codigo) {
+      this.cargarClientes(false);
+    }
     if (muestraVentas(this.vista())) {
       this.cargarVentas(this.vista() === 'ventas');
     }
@@ -510,8 +517,60 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
 
   private limpiarConsulta(): void {
     this.consulta.set(null);
+    this.cargarClientes(true);
     this.ventasLayer.clearLayers();
     this.cambiarVista('recorrido');
+  }
+
+  alternarClientes(): void {
+    const visible = !this.clientesVisibles();
+    this.clientesVisibles.set(visible);
+    this.mostrarCapa(this.clientesLayer, visible);
+    if (visible) {
+      this.cargarClientes(true);
+    } else {
+      this.clientesSolicitud++;
+      this.clientesLayer.clearLayers();
+      this.contadorClientes.set(null);
+    }
+  }
+
+  /** Con la capa activa, pide los clientes del vendedor consultado (o todos); descarta respuestas viejas. */
+  private cargarClientes(ajustarVista: boolean): void {
+    if (!this.clientesVisibles()) return;
+    const solicitud = ++this.clientesSolicitud;
+    const codigo = this.consulta()?.codigo;
+    this.clientesService.listar(codigo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: respuesta => {
+          if (solicitud !== this.clientesSolicitud) return;
+          this.clientesLayer.clearLayers();
+          this.contadorClientes.set(codigo ? textoContador(respuesta.posiciones.length, respuesta.totalClientes) : null);
+          if (respuesta.posiciones.length === 0) {
+            this.mostrarToast('Ningún cliente con ubicación registrada');
+            return;
+          }
+          const bounds = L.latLngBounds([]);
+          respuesta.posiciones.forEach(c => {
+            const latLng = L.latLng(c.latitud, c.longitud);
+            L.marker(latLng, { keyboard: false, title: c.razon ?? c.codigo, icon: this.createCustomIcon('#2e86c1') })
+              .bindPopup(() => contenidoPopupCliente(c, nombreVendedorRegistro(this.padronVendedores, c.codigoVendedorRegistro)))
+              .addTo(this.clientesLayer);
+            bounds.extend(latLng);
+          });
+          if (ajustarVista) {
+            this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
+          }
+        },
+        error: () => {
+          if (solicitud === this.clientesSolicitud) {
+            this.clientesLayer.clearLayers();
+            this.contadorClientes.set(null);
+            this.mostrarToast('No se pudo obtener los clientes');
+          }
+        }
+      });
   }
 
   private cargarVentas(ajustarVista = true): void {
@@ -579,7 +638,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   private crearMarcadorGrupo(grupo: GrupoVentas, latLng: L.LatLng): L.Marker {
     const marcador = L.marker(latLng, {
       keyboard: false,
-      icon: this.crearIconoVenta(etiquetaGrupo(grupo), grupo.ventas.length > 1),
+      icon: this.crearIconoVenta(etiquetaGrupo(grupo), grupo.ventas.length > 1, colorGrupoVentas(grupo.ventas)),
       // En Ambos, las ventas quedan por encima de los nodos de parada del recorrido.
       zIndexOffset: 1000,
       title: resumenGrupo(grupo)
@@ -643,12 +702,12 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     return new Date(venta.finHora).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
   }
 
-  private crearIconoVenta(etiqueta: string, apilado: boolean): L.DivIcon {
+  private crearIconoVenta(etiqueta: string, apilado: boolean, color: string): L.DivIcon {
     // El apilado suma 4 px por las "hojas" que asoman detrás.
     const ancho = Math.max(24, 10 + etiqueta.length * 8) + (apilado ? 4 : 0);
     const clases = apilado ? 'venta-badge venta-badge-pila' : 'venta-badge';
     return L.divIcon({
-      html: `<div class="${clases}" style="background:${COLOR_VENTA};">${etiqueta}</div>`,
+      html: `<div class="${clases}" style="background:${color};">${etiqueta}</div>`,
       className: 'custom-nodo-parada-icon',
       iconSize: [ancho, 24],
       iconAnchor: [ancho / 2, 12],
@@ -661,7 +720,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     if (venta.tiempoTotalMinutos != null) detalle.push(`${venta.tiempoTotalMinutos} min`);
     if (venta.reaperturas > 0) detalle.push(`${venta.reaperturas} ${venta.reaperturas === 1 ? 'reapertura' : 'reaperturas'}`);
     const total = new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(venta.total);
-    return `<b>Venta ${venta.numero}</b> — ${escaparHtml(venta.nombreCliente)}<br>${detalle.join(' · ')}<br>Total ${total}`;
+    return `<b>Venta ${venta.numero}</b> — ${escaparHtml(venta.nombreCliente)}<br>${detalle.join(' · ')}<br>Total ${total}<br>${etiquetaDistancia(venta.distanciaClienteMetros)}`;
   }
 
   private crearIconoNodo(numero: number, colorFondo: string): L.DivIcon {

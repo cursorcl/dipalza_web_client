@@ -4,7 +4,8 @@ import { VentaPosicionDTO } from './models/model';
 const venta = (numero: number, lat: number | null, lon: number | null): VentaPosicionDTO => ({
   numero, ventaId: 100 + numero, nombreCliente: `Cliente ${numero}`,
   inicioHora: null, finHora: '2026-11-21T10:00:00', finLat: lat, finLon: lon,
-  tiempoTotalMinutos: null, reaperturas: 0, total: 0
+  tiempoTotalMinutos: null, reaperturas: 0, total: 0,
+  distanciaClienteMetros: null, lejosDelCliente: null
 });
 
 describe('agruparVentasPorLugar', () => {

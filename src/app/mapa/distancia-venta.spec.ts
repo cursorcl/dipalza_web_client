@@ -1,5 +1,5 @@
 import { VentaPosicionDTO } from './models/model';
-import { COLOR_VENTA, colorGrupoVentas, etiquetaDistancia, ventaLejos } from './distancia-venta';
+import { etiquetaDistancia, grupoLejos, ventaLejos } from './distancia-venta';
 
 const venta = (parcial: Partial<VentaPosicionDTO> = {}): VentaPosicionDTO => ({
   numero: 1, ventaId: 1, nombreCliente: 'C', inicioHora: null, finHora: '2026-12-05T10:00:00',
@@ -32,12 +32,11 @@ describe('distancia-venta', () => {
     expect(ventaLejos(venta({ lejosDelCliente: undefined as unknown as null }))).toBeFalse();
   });
 
-  it('colorGrupo_algunaLejos_rojo', () => {
-    expect(colorGrupoVentas([venta(), venta({ lejosDelCliente: true })])).toBe('#dc3545');
+  it('grupoLejos_algunaLejos_true', () => {
+    expect(grupoLejos([venta(), venta({ lejosDelCliente: true })])).toBeTrue();
   });
 
-  it('colorGrupo_sinDistancias_normal', () => {
-    expect(colorGrupoVentas([venta(), venta()])).toBe(COLOR_VENTA);
-    expect(COLOR_VENTA).toBe('#8e44ad');
+  it('grupoLejos_sinDistancias_false', () => {
+    expect(grupoLejos([venta(), venta()])).toBeFalse();
   });
 });

@@ -273,12 +273,17 @@
 }
 
 /* Varias ventas en un punto: "pila" de dos hojas desplazadas detrás del marcador. */
+// Venta a más del umbral de distancia de su cliente: cuadrado en vez de círculo (mismo color del vendedor).
+::ng-deep .venta-badge-lejos {
+    border-radius: 2px;
+}
+
 ::ng-deep .venta-badge-pila {
     position: relative;
     box-shadow:
         3px -3px 0 -1px #ffffff,
-        3px -3px 0 1px #c9a3dc,
+        3px -3px 0 1px rgba(0, 0, 0, 0.3),
         6px -6px 0 -1px #ffffff,
-        6px -6px 0 1px #b07cc9,
+        6px -6px 0 1px rgba(0, 0, 0, 0.3),
         0 1px 3px rgba(0, 0, 0, 0.4);
 }

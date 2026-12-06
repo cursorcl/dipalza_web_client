@@ -1299,14 +1299,26 @@ describe('MapaComponent', () => {
       return ((component as any).ventasLayer as L.LayerGroup).getLayers() as L.Marker[];
     };
 
-    it('ventaLejos_marcadorRojo', () => {
+    it('ventaLejos_cambiaDeForma_noDeColor', () => {
       const [lejos] = cargar([ventaCon({ distanciaClienteMetros: 900, lejosDelCliente: true })]);
-      expect(((lejos.options.icon as L.DivIcon).options.html as string)).toContain('#dc3545');
+      const html = (lejos.options.icon as L.DivIcon).options.html as string;
+      expect(html).toContain('venta-badge-lejos');
+      expect(html).toContain(colorForVendedor('001_0'));
+      expect(html).not.toContain('#dc3545');
     });
 
-    it('una venta cerca del cliente mantiene el color normal', () => {
+    it('ventaCerca_circuloConElColorDelVendedor', () => {
       const [cerca] = cargar([ventaCon({ distanciaClienteMetros: 20, lejosDelCliente: false })]);
-      expect(((cerca.options.icon as L.DivIcon).options.html as string)).toContain('#8e44ad');
+      const html = (cerca.options.icon as L.DivIcon).options.html as string;
+      expect(html).not.toContain('venta-badge-lejos');
+      expect(html).toContain(colorForVendedor('001_0'));
+      expect(html).not.toContain('#8e44ad');
+    });
+
+    it('ventas_usanElColorElegidoDelPadron', () => {
+      (component as any).padronVendedores = [{ codigo: '001', tipo: '0', nombre: 'Juan Perez', color: '#123456' }];
+      const [m] = cargar([ventaCon({})]);
+      expect((m.options.icon as L.DivIcon).options.html as string).toContain('#123456');
     });
 
     it('popupVenta_muestraDistancia', () => {

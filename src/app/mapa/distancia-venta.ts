@@ -1,9 +1,5 @@
 import { VentaPosicionDTO } from './models/model';
 
-/** Color de los marcadores de venta: distinto al de paradas, inicio (verde) y fin (rojo). */
-export const COLOR_VENTA = '#8e44ad';
-const COLOR_VENTA_LEJOS = '#dc3545';
-
 export function etiquetaDistancia(metros: number | null | undefined): string {
   if (metros === null || metros === undefined) {
     return 'Cliente sin ubicación registrada';
@@ -19,6 +15,7 @@ export function ventaLejos(v: VentaPosicionDTO): boolean {
   return v.lejosDelCliente === true;
 }
 
-export function colorGrupoVentas(ventas: VentaPosicionDTO[]): string {
-  return ventas.some(ventaLejos) ? COLOR_VENTA_LEJOS : COLOR_VENTA;
+/** Un grupo se marca como "lejos del cliente" (cambia de forma) si alguna de sus ventas lo está. */
+export function grupoLejos(ventas: VentaPosicionDTO[]): boolean {
+  return ventas.some(ventaLejos);
 }

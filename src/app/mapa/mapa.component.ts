@@ -18,7 +18,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { COLOR_CLIENTE, contenidoPopupCliente, escaparHtml, iconoCliente, iconoVendedor, nombreVendedorRegistro, textoContador } from './capa-clientes';
 import { ClientesPosicionService } from './clientes-posicion.service';
-import { colorGrupoVentas, etiquetaDistancia } from './distancia-venta';
+import { etiquetaDistancia, grupoLejos } from './distancia-venta';
 
 type VistaMapa = 'recorrido' | 'ventas' | 'ambos';
 const muestraRecorrido = (v: VistaMapa) => v !== 'ventas';
@@ -670,9 +670,10 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
       return;
     }
     const bounds = L.latLngBounds([]);
+    const color = colorVendedor(this.padronVendedores, consulta.codigo, consulta.tipo);
     agruparVentasPorLugar(dibujables).forEach(grupo => {
       const latLng = L.latLng(grupo.latitud, grupo.longitud);
-      this.crearMarcadorGrupo(grupo, latLng).addTo(this.ventasLayer);
+      this.crearMarcadorGrupo(grupo, latLng, color).addTo(this.ventasLayer);
       bounds.extend(latLng);
     });
     // En una recarga por aviso en vivo no se mueve el mapa que el usuario está mirando.
@@ -686,10 +687,10 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
    * marcador apilado con la cantidad ("×3"). Al pasar el mouse (o tocar) abre
    * la lista de las ventas de ese punto; al pasar o tocar una se ve su información.
    */
-  private crearMarcadorGrupo(grupo: GrupoVentas, latLng: L.LatLng): L.Marker {
+  private crearMarcadorGrupo(grupo: GrupoVentas, latLng: L.LatLng, color: string): L.Marker {
     const marcador = L.marker(latLng, {
       keyboard: false,
-      icon: this.crearIconoVenta(etiquetaGrupo(grupo), grupo.ventas.length > 1, colorGrupoVentas(grupo.ventas)),
+      icon: this.crearIconoVenta(etiquetaGrupo(grupo), grupo.ventas.length > 1, color, grupoLejos(grupo.ventas)),
       // En Ambos, las ventas quedan por encima de los nodos de parada del recorrido.
       zIndexOffset: 1000,
       title: resumenGrupo(grupo)
@@ -753,10 +754,11 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     return new Date(venta.finHora).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
   }
 
-  private crearIconoVenta(etiqueta: string, apilado: boolean, color: string): L.DivIcon {
+  /** Círculo con el color del vendedor; si alguna venta quedó a más del umbral de su cliente, cuadrado. */
+  private crearIconoVenta(etiqueta: string, apilado: boolean, color: string, lejos: boolean): L.DivIcon {
     // El apilado suma 4 px por las "hojas" que asoman detrás.
     const ancho = Math.max(24, 10 + etiqueta.length * 8) + (apilado ? 4 : 0);
-    const clases = apilado ? 'venta-badge venta-badge-pila' : 'venta-badge';
+    const clases = ['venta-badge', apilado ? 'venta-badge-pila' : '', lejos ? 'venta-badge-lejos' : ''].filter(Boolean).join(' ');
     return L.divIcon({
       html: `<div class="${clases}" style="background:${color};">${etiqueta}</div>`,
       className: 'custom-nodo-parada-icon',

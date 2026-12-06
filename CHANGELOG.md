@@ -1,3 +1,10 @@
+# [1.32.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.31.0...v1.32.0) (2026-12-06)
+
+
+### Features
+
+* vista de clientes en el mapa y ventas lejos de su cliente ([#61](https://github.com/cursorcl/dipalza_web_client/issues/61)) ([59066c9](https://github.com/cursorcl/dipalza_web_client/commit/59066c94f4b6b92a5a65dc598a1f568d2c9c475e))
+
 # [1.31.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.30.0...v1.31.0) (2026-12-05)
 
 

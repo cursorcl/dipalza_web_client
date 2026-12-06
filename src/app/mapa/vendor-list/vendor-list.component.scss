@@ -112,8 +112,7 @@
     cursor: pointer;
 }
 
-.vendor-list__accion-btn,
-.vendor-list__reporte-btn {
+.vendor-list__accion-btn {
     flex-shrink: 0;
     border: none;
     background: transparent;
@@ -124,8 +123,7 @@
     border-radius: 4px;
 }
 
-.vendor-list__accion-btn:hover,
-.vendor-list__reporte-btn:hover {
+.vendor-list__accion-btn:hover {
     background-color: rgba(0, 0, 0, 0.08);
 }
 

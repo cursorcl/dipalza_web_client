@@ -9,7 +9,7 @@ import { PositionsService } from './positions.service';
 import { VendedorService } from './vendedor.service';
 import { TimeFormatter } from 'app/utils/time-formatter';
 import { colorVendedor } from './vendor-color';
-import { colorNodo, detectarParadas, NodoParada } from './detectar-paradas';
+import { ANCLA_NODO, colorNodo, detectarParadas, htmlNodo, NodoParada, TAMANO_NODO } from './detectar-paradas';
 import { agruparVentasPorLugar, etiquetaGrupo, GrupoVentas, resumenGrupo } from './agrupar-ventas';
 import { VendorListComponent } from './vendor-list/vendor-list.component';
 import { TramosTableComponent } from './tramos-table/tramos-table.component';
@@ -776,13 +776,12 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   }
 
   private crearIconoNodo(numero: number, colorFondo: string): L.DivIcon {
-    const html = `<div class="nodo-parada-badge" style="background:${colorFondo};">${numero}</div>`;
     return L.divIcon({
-      html,
+      html: htmlNodo(numero, colorFondo),
       className: 'custom-nodo-parada-icon',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-      popupAnchor: [0, -12]
+      iconSize: TAMANO_NODO,
+      iconAnchor: ANCLA_NODO,
+      popupAnchor: [0, -ANCLA_NODO[1]]
     });
   }
 

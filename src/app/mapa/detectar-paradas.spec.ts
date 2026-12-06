@@ -1,4 +1,4 @@
-import { COLOR_NODO_FIN, COLOR_NODO_INICIO, COLOR_NODO_PARADA, colorNodo, detectarParadas } from './detectar-paradas';
+import { COLOR_NODO_FIN, COLOR_NODO_INICIO, COLOR_NODO_PARADA, colorNodo, detectarParadas, htmlNodo } from './detectar-paradas';
 import { HistorialPosicionDTO } from './models/model';
 
 function crearPunto(
@@ -141,5 +141,15 @@ describe('colorNodo', () => {
     expect(colorNodo({ esInicio: false, esFin: true })).toBe(COLOR_NODO_FIN);
     expect(colorNodo({ esInicio: false, esFin: false })).toBe(COLOR_NODO_PARADA);
     expect([COLOR_NODO_INICIO, COLOR_NODO_FIN, COLOR_NODO_PARADA]).toEqual(['#2ecc71', '#e74c3c', '#85c1e9']);
+  });
+});
+
+describe('htmlNodo', () => {
+  it('dibuja un triángulo (no un círculo) con el color fijo y el número', () => {
+    const html = htmlNodo(3, COLOR_NODO_PARADA);
+    expect(html).toContain('<polygon');
+    expect(html).toContain(`fill="${COLOR_NODO_PARADA}"`);
+    expect(html).toContain('>3</text>');
+    expect(html).not.toContain('border-radius');
   });
 });

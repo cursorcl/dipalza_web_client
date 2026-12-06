@@ -68,19 +68,9 @@
     border: none !important;
 }
 
-::ng-deep .nodo-parada-badge {
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 12px;
-    font-weight: bold;
-    border: 2px solid #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-    text-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+::ng-deep .nodo-parada-triangulo {
+    display: block;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 /* Resaltado temporal al centrar el mapa en un punto (doble clic en la tabla de tramos) */

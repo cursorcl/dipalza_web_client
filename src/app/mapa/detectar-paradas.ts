@@ -111,3 +111,19 @@ export function colorNodo(nodo: Pick<NodoParada, 'esInicio' | 'esFin'>): string 
   if (nodo.esFin) return COLOR_NODO_FIN;
   return COLOR_NODO_PARADA;
 }
+
+/** Ancho y alto del triángulo de un punto del recorrido, y su centro (donde cae la posición). */
+export const TAMANO_NODO: [number, number] = [30, 28];
+export const ANCLA_NODO: [number, number] = [15, 18];
+
+/**
+ * Punto del recorrido: triángulo con el número, para no confundirse con los círculos
+ * de las ventas ni con la línea, que llevan el color del vendedor.
+ */
+export function htmlNodo(numero: number, color: string): string {
+  const [ancho, alto] = TAMANO_NODO;
+  return `<svg class="nodo-parada-triangulo" xmlns="http://www.w3.org/2000/svg" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">`
+    + `<polygon points="15,2 28,26 2,26" fill="${color}" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>`
+    + `<text x="15" y="22" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF"`
+    + ` stroke="rgba(0,0,0,0.6)" stroke-width="2" paint-order="stroke">${numero}</text></svg>`;
+}

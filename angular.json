@@ -61,6 +61,7 @@
               "./node_modules/@ng-select/ng-select/themes/default.theme.css",
               "src/assets/scss/style.scss",
               "src/styles.scss",
+              "src/app/mapa/marcadores-mapa.scss",
               "node_modules/leaflet/dist/leaflet.css"
             ],
             "scripts": [

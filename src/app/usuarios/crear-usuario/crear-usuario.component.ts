@@ -26,6 +26,8 @@ export class CrearUsuarioComponent implements OnInit {
   intentoGuardar = false;
   // Color elegido para el pin del vendedor; null = Automático.
   colorVendedor: string | null = null;
+  /** Color con que se precargó el vendedor elegido (null = Automático). */
+  colorInicial: string | null = null;
   ocupados: VendedorColorDTO[] = [];
 
   loading = false;
@@ -107,7 +109,8 @@ export class CrearUsuarioComponent implements OnInit {
   seleccionarVendedor(event: NgbTypeaheadSelectItemEvent<VendedorDTO>): void {
     this.vendedorSeleccionado = event.item;
     // Precarga el color que ya tiene el vendedor (null = Automático).
-    this.colorVendedor = event.item.color || null;
+    this.colorInicial = event.item.color || null;
+    this.colorVendedor = this.colorInicial;
   }
 
   generarClave(): void {
@@ -143,8 +146,9 @@ export class CrearUsuarioComponent implements OnInit {
       password: this.form.get('password')?.value,
       nombre: vendedor ? vendedor.nombre : this.form.get('nombre')?.value?.trim()
     };
-    if (vendedor && this.colorVendedor) {
-      payload.colorVendedor = this.colorVendedor;
+    // Ausente = sin cambios; '' = quitar el color (Automático).
+    if (vendedor && this.colorVendedor?.toLowerCase() !== this.colorInicial?.toLowerCase()) {
+      payload.colorVendedor = this.colorVendedor ?? '';
     }
 
     this.usuariosService.crear(payload).subscribe({

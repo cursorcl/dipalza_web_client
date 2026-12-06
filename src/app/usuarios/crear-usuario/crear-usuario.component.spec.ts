@@ -131,6 +131,30 @@ describe('CrearUsuarioComponent', () => {
     req.flush({ usuario: {}, correoEnviado: false });
   });
 
+  it('crear_vendedorConColor_automatico_enviaVacio', () => {
+    component.form.patchValue({ username: 'nuevo', password: 'claveLarga1' });
+    component.seleccionarVendedor({ item: { ...vendedor, color: '#ff0000' } } as any);
+    expect(component.colorVendedor).toBe('#ff0000');
+    component.colorVendedor = null;
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios`);
+    expect(req.request.body.colorVendedor).toBe('');
+    req.flush({ usuario: {}, correoEnviado: false });
+  });
+
+  it('crear_vendedorConColor_sinCambiarlo_noEnviaColor', () => {
+    component.form.patchValue({ username: 'nuevo', password: 'claveLarga1' });
+    component.seleccionarVendedor({ item: { ...vendedor, color: '#ff0000' } } as any);
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios`);
+    expect(req.request.body.colorVendedor).toBeUndefined();
+    req.flush({ usuario: {}, correoEnviado: false });
+  });
+
   it('crear_vendedorAutomatico_noEnviaColor', () => {
     component.form.patchValue({ username: 'nuevo', password: 'claveLarga1' });
     component.vendedorSeleccionado = vendedor;
@@ -160,8 +184,12 @@ describe('CrearUsuarioComponent', () => {
     component.vendedorSeleccionado = vendedor;
     component.colorVendedor = '#AA00BB';
 
+    const guardar = spyOn(component['usuariosService'], 'crear');
+
     component.submit();
 
+    expect(component.conflictoColor).not.toBeNull();
+    expect(guardar).not.toHaveBeenCalled();
     httpMock.expectNone(`${environment.apiUrl}/usuarios`);
   });
 

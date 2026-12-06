@@ -10,6 +10,10 @@ describe('mensajeError', () => {
     expect(mensajeError(new Error('x'), 'Respaldo')).toBe('Respaldo');
   });
 
+  it('mensajeVacio_devuelveRespaldo', () => {
+    expect(mensajeError({ error: { message: '' } }, 'Respaldo')).toBe('Respaldo');
+  });
+
   it('nullOUndefined_devuelveRespaldo', () => {
     expect(mensajeError(null, 'Respaldo')).toBe('Respaldo');
     expect(mensajeError(undefined, 'Respaldo')).toBe('Respaldo');

@@ -38,5 +38,5 @@ export function mostrarExitoToast(mensaje: string): void {
 
 /** Mensaje de error del backend (`error.message`) o, si no viene, el texto de respaldo. */
 export function mensajeError(err: unknown, respaldo: string): string {
-  return (err as { error?: { message?: string } } | null | undefined)?.error?.message ?? respaldo;
+  return (err as { error?: { message?: string } } | null | undefined)?.error?.message || respaldo;
 }

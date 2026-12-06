@@ -6,7 +6,6 @@ import { RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
 import { UsuariosService } from '../usuarios.service';
 import { CrearUsuarioResult, Usuario } from '../models/model';
-import { VerUsuarioComponent } from '../ver-usuario/ver-usuario.component';
 import { CrearUsuarioComponent } from '../crear-usuario/crear-usuario.component';
 import { ModificarUsuarioComponent } from '../modificar-usuario/modificar-usuario.component';
 import { mostrarAvisoToast, mostrarErrorToast } from '../toast.util';
@@ -76,11 +75,6 @@ export class ListadoUsuariosComponent implements OnInit {
       }
       this.cargar();
     });
-  }
-
-  ver(row: Usuario): void {
-    const modalRef = this.modalService.open(VerUsuarioComponent);
-    modalRef.componentInstance.usuario = row;
   }
 
   modificar(row: Usuario): void {

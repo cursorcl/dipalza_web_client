@@ -1,0 +1,92 @@
+:host {
+    position: absolute;
+    top: 10px;
+    // A la derecha de la barra de zoom y herramientas.
+    left: 56px;
+    z-index: 1000;
+    width: 300px;
+    max-height: calc(100% - 20px);
+    overflow-y: auto;
+    background: rgba(255, 255, 255, 0.88);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    box-sizing: border-box;
+    padding: 8px 12px 10px;
+    color: #2c3e50;
+    font-size: 13px;
+}
+
+.simbologia__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.simbologia__titulo {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.simbologia__cerrar {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 4px;
+
+    &:hover {
+        background-color: rgba(0, 0, 0, 0.08);
+    }
+
+    &:focus-visible {
+        outline: 2px solid #0d6efd;
+    }
+}
+
+.simbologia__nota {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 6px 0 4px;
+    font-size: 12px;
+    color: #555555;
+}
+
+.simbologia__color {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    margin-top: 2px;
+    border-radius: 50%;
+}
+
+.simbologia__grupo {
+    margin: 8px 0 2px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #6c757d;
+}
+
+.simbologia__lista {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.simbologia__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 34px;
+}
+
+.simbologia__muestra {
+    flex-shrink: 0;
+    width: 36px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}

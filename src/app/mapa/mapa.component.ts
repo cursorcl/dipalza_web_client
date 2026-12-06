@@ -18,6 +18,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { COLOR_CLIENTE, contenidoPopupCliente, escaparHtml, iconoCliente, iconoVendedor, nombreVendedorRegistro, textoContador } from './capa-clientes';
 import { ClientesPosicionService } from './clientes-posicion.service';
+import { SimbologiaMapaComponent } from './simbologia-mapa/simbologia-mapa.component';
 import { etiquetaDistancia, grupoLejos } from './distancia-venta';
 
 type VistaMapa = 'recorrido' | 'ventas' | 'ambos';
@@ -27,7 +28,7 @@ interface ConsultaMapa { codigo: string; tipo: string; nombre: string; fecha: st
 
 @Component({
   selector: 'app-mapa',
-  imports: [VendorListComponent, TramosTableComponent, HistorialPanelComponent],
+  imports: [VendorListComponent, TramosTableComponent, HistorialPanelComponent, SimbologiaMapaComponent],
   templateUrl: './mapa.component.html',
   styleUrl: './mapa.component.scss'
 })
@@ -68,6 +69,8 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   consulta = signal<ConsultaMapa | null>(null);
 
   clientesVisibles = signal(false);
+  // Panel con el significado de cada símbolo, abierto con el botón (i) de la barra.
+  simbologiaVisible = signal(false);
   /** "N de M clientes registrados" solo cuando hay un vendedor consultado; null si no. */
   contadorClientes = signal<string | null>(null);
 
@@ -560,6 +563,10 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     this.cargarClientes(true);
     this.ventasLayer.clearLayers();
     this.cambiarVista('recorrido');
+  }
+
+  alternarSimbologia(): void {
+    this.simbologiaVisible.update(v => !v);
   }
 
   alternarClientes(): void {

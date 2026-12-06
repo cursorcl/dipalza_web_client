@@ -16,7 +16,7 @@ import { TramosTableComponent } from './tramos-table/tramos-table.component';
 import { HistorialPanelComponent } from './historial-panel/historial-panel.component';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { contenidoPopupCliente, escaparHtml, nombreVendedorRegistro, textoContador } from './capa-clientes';
+import { contenidoPopupCliente, escaparHtml, iconoCliente, nombreVendedorRegistro, textoContador } from './capa-clientes';
 import { ClientesPosicionService } from './clientes-posicion.service';
 import { colorGrupoVentas, etiquetaDistancia } from './distancia-venta';
 
@@ -37,6 +37,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   private posicionesActuales: Map<string, PosicionDTO> = new Map();
 
   @ViewChild('map', { static: true }) mapEl!: ElementRef<HTMLDivElement>;
+  @ViewChild('herramientasMapa', { static: true }) herramientasEl!: ElementRef<HTMLDivElement>;
   private map!: L.Map;
   private markers: Map<string, L.Marker> = new Map();
   private historialLayer: L.LayerGroup = L.layerGroup();
@@ -86,6 +87,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.map = this.mapInit.createMap(this.mapEl.nativeElement);
+    this.agregarHerramientasAlMapa();
     this.map.addLayer(this.historialLayer);
     this.loadInitialPositions();
     this.cargarPadronVendedores();
@@ -108,6 +110,19 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
       this.actualizarListaVendedores();
     }, 1000);
 
+  }
+
+  /**
+   * Mueve los botones Clientes y Reporte a un control de Leaflet en la esquina superior
+   * izquierda: Leaflet apila los controles de una misma esquina, así que quedan bajo + y −.
+   * Angular sigue manejando el nodo (bindings y clics), solo cambia de lugar en el DOM.
+   */
+  private agregarHerramientasAlMapa(): void {
+    const el = this.herramientasEl.nativeElement;
+    L.DomEvent.disableClickPropagation(el);
+    L.DomEvent.disableScrollPropagation(el);
+    const Herramientas = L.Control.extend({ onAdd: () => el, onRemove: () => undefined });
+    new Herramientas({ position: 'topleft' }).addTo(this.map);
   }
 
   ngOnDestroy(): void {
@@ -554,7 +569,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
           const bounds = L.latLngBounds([]);
           respuesta.posiciones.forEach(c => {
             const latLng = L.latLng(c.latitud, c.longitud);
-            L.marker(latLng, { keyboard: false, title: c.razon ?? c.codigo, icon: this.createCustomIcon('#2e86c1') })
+            L.marker(latLng, { keyboard: false, title: c.razon ?? c.codigo, icon: iconoCliente() })
               .bindPopup(() => contenidoPopupCliente(c, nombreVendedorRegistro(this.padronVendedores, c.codigoVendedorRegistro)))
               .addTo(this.clientesLayer);
             bounds.extend(latLng);

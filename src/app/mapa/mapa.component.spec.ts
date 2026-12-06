@@ -1002,6 +1002,7 @@ describe('MapaComponent', () => {
 
       expect(component.clientesVisibles()).toBeTrue();
       expect(marcadoresClientes().length).toBe(2);
+      expect((marcadoresClientes()[0].getIcon().options as L.DivIconOptions).className).toContain('icono-cliente');
       expect(component.contadorClientes()).toBeNull();
       expect((component as any).map.hasLayer((component as any).clientesLayer)).toBeTrue();
     });
@@ -1014,7 +1015,7 @@ describe('MapaComponent', () => {
       httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
 
       const popup = (marcadoresClientes()[0].getPopup()!.getContent() as () => string)();
-      expect(popup).toContain('Registrado el 05-12-2026 09:59 por Juan Perez');
+      expect(popup).toContain('<div>Juan Perez</div>');
     });
 
     it('clientes_conConsulta_filtraYMuestraContador', () => {
@@ -1080,11 +1081,11 @@ describe('MapaComponent', () => {
       component.alternarClientes();
       httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, cliente('A', -33.4, -70.6)));
       const contenido = () => (marcadoresClientes()[0].getPopup()!.getContent() as () => string)();
-      expect(contenido()).toContain('por 001');
+      expect(contenido()).toContain('<div>001</div>');
 
       httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '001', tipo: '0', nombre: 'Juan Perez' }]);
 
-      expect(contenido()).toContain('por Juan Perez');
+      expect(contenido()).toContain('<div>Juan Perez</div>');
     });
 
     it('clientes_alElegirVendedor_noAjustaLaVista', () => {
@@ -1163,7 +1164,7 @@ describe('MapaComponent', () => {
 
     it('el contador role=status vive siempre en el DOM y solo cambia su texto', () => {
       const httpMock = TestBed.inject(HttpTestingController);
-      const el = () => fixture.nativeElement.querySelector('.selector-clientes [role="status"]') as HTMLElement;
+      const el = () => fixture.nativeElement.querySelector('.contador-clientes[role="status"]') as HTMLElement;
       fixture.detectChanges();
       expect(el()).toBeTruthy();
       expect(el().textContent!.trim()).toBe('');
@@ -1175,9 +1176,11 @@ describe('MapaComponent', () => {
       expect(el().textContent!.trim()).toBe('1 de 5 clientes registrados');
     });
 
-    it('el botón Clientes está disponible sin consulta y lleva aria-pressed', () => {
-      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.barra-mapa .selector-clientes button');
-      expect(boton.textContent!.trim()).toBe('Clientes');
+    it('el botón Clientes va bajo el zoom, está disponible sin consulta y lleva aria-pressed', () => {
+      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.leaflet-top.leaflet-left .herramientas-mapa button[aria-label="Clientes"]');
+      expect(boton).toBeTruthy();
+      expect(boton.getAttribute('title')).toBe('Clientes');
+      expect(boton.querySelector('.fa-user')).toBeTruthy();
       expect(boton.getAttribute('aria-pressed')).toBe('false');
       expect(boton.tabIndex).toBeGreaterThanOrEqual(0);
 
@@ -1185,6 +1188,20 @@ describe('MapaComponent', () => {
       fixture.detectChanges();
       expect(boton.getAttribute('aria-pressed')).toBe('true');
       TestBed.inject(HttpTestingController).match(r => r.url === urlClientes);
+    });
+
+    it('la barra del zoom queda con +, −, Clientes y Reporte en ese orden', () => {
+      const esquina: HTMLElement = fixture.nativeElement.querySelector('.leaflet-top.leaflet-left');
+      const titulos = Array.from(esquina.querySelectorAll('a, button')).map(b => b.getAttribute('title'));
+      expect(titulos).toEqual(['Acercar', 'Alejar', 'Clientes', 'Reporte de ubicaciones']);
+    });
+
+    it('el botón de impresora abre el reporte de ubicaciones', () => {
+      const abrir = spyOn(component, 'abrirReporte').and.resolveTo();
+      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.herramientas-mapa button[aria-label="Reporte de ubicaciones"]');
+      expect(boton.querySelector('.fa-print')).toBeTruthy();
+      boton.click();
+      expect(abrir).toHaveBeenCalledTimes(1);
     });
   });
 

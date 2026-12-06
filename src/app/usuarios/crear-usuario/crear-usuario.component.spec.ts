@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
+import { NgbActiveModal, NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
 import { environment } from 'environments/environment';
 import Swal from 'sweetalert2';
 
@@ -177,5 +177,15 @@ describe('CrearUsuarioComponent', () => {
       .flush({ message: 'Ese color ya lo usa el vendedor Ana Soto.' }, { status: 409, statusText: 'Conflict' });
 
     expect(swalSpy).toHaveBeenCalledWith(jasmine.objectContaining({ title: 'Ese color ya lo usa el vendedor Ana Soto.' }));
+  });
+
+  it('al elegir vendedor precarga su color', () => {
+    const ana = { codigo: '002', tipo: '0', nombre: 'Ana Soto', color: '#0000ff' } as VendedorDTO;
+
+    component.seleccionarVendedor({ item: ana } as NgbTypeaheadSelectItemEvent<VendedorDTO>);
+    expect(component.colorVendedor).toBe('#0000ff');
+
+    component.seleccionarVendedor({ item: { ...ana, color: null } } as unknown as NgbTypeaheadSelectItemEvent<VendedorDTO>);
+    expect(component.colorVendedor).toBeNull();
   });
 });

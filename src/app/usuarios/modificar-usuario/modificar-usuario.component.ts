@@ -28,6 +28,8 @@ export class ModificarUsuarioComponent implements OnInit {
   intentoGuardar = false;
   // Color del pin del vendedor; null = Automático. El inicial sirve para no reenviarlo si no cambia.
   colorVendedor: string | null = null;
+  // Color con el que arranca el selector (el del usuario o el del vendedor elegido después).
+  colorInicial: string | null = null;
   ocupados: VendedorColorDTO[] = [];
 
   loading = false;
@@ -54,7 +56,8 @@ export class ModificarUsuarioComponent implements OnInit {
       locked: this.usuario.locked
     });
 
-    this.colorVendedor = this.usuario.colorVendedor ?? null;
+    this.colorInicial = this.usuario.colorVendedor || null;
+    this.colorVendedor = this.colorInicial;
     this.usuariosService.coloresOcupados().subscribe({
       next: (ocupados) => { this.ocupados = ocupados; },
       // Sin el listado no hay aviso en línea; el servidor igual rechaza un color repetido (409).
@@ -130,6 +133,9 @@ export class ModificarUsuarioComponent implements OnInit {
 
   seleccionarVendedor(event: NgbTypeaheadSelectItemEvent<VendedorDTO>): void {
     this.vendedorSeleccionado = event.item;
+    // El selector parte del color que ya tiene el vendedor elegido; así no se compara contra el del vendedor anterior.
+    this.colorInicial = event.item.color || null;
+    this.colorVendedor = this.colorInicial;
   }
 
   submit(): void {
@@ -150,7 +156,7 @@ export class ModificarUsuarioComponent implements OnInit {
       locked: this.form.get('locked')?.value
     };
     // Ausente = sin cambios; '' = quitar el color (Automático).
-    if (vendedor && this.colorVendedor !== (this.usuario.colorVendedor ?? null)) {
+    if (vendedor && this.colorVendedor?.toLowerCase() !== this.colorInicial?.toLowerCase()) {
       payload.colorVendedor = this.colorVendedor ?? '';
     }
 

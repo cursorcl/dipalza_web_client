@@ -106,6 +106,8 @@ export class CrearUsuarioComponent implements OnInit {
 
   seleccionarVendedor(event: NgbTypeaheadSelectItemEvent<VendedorDTO>): void {
     this.vendedorSeleccionado = event.item;
+    // Precarga el color que ya tiene el vendedor (null = Automático).
+    this.colorVendedor = event.item.color || null;
   }
 
   generarClave(): void {

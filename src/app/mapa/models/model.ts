@@ -42,6 +42,8 @@ export interface VendedorDTO {
   codigo: string;
   tipo: string;
   nombre: string;
+  // Color del pin elegido en Usuarios (#rrggbb); null = automático. Lo trae GET /vendedores.
+  color?: string | null;
 }
 
 export interface HistorialResumenDiaDTO {

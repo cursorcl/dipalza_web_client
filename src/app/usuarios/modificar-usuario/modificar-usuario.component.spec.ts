@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
+import { NgbActiveModal, NgbTypeaheadSelectItemEvent } from '@ng-bootstrap/ng-bootstrap';
 import { environment } from 'environments/environment';
 import Swal from 'sweetalert2';
 
@@ -169,5 +169,33 @@ describe('ModificarUsuarioComponent', () => {
       icon: 'error',
       title: 'Ese color ya lo usa el vendedor Ana Soto.'
     }));
+  });
+
+  it('modificar_cambioDeVendedor_usaElColorDelNuevoYNoLoEnvia', () => {
+    const ana = { codigo: '002', tipo: '0', nombre: 'Ana Soto', color: '#0000ff' } as VendedorDTO;
+    // El vendedor actual (001, #112233) figura como ocupado; al pasar a Ana ya no debe estorbar.
+    component.ocupados = [{ codigo: '001', tipo: '0', nombre: 'Juan Perez', color: '#112233' }];
+
+    component.seleccionarVendedor({ item: ana } as NgbTypeaheadSelectItemEvent<VendedorDTO>);
+
+    expect(component.colorVendedor).toBe('#0000ff');
+    expect(component.conflictoColor).toBeNull();
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios/1`);
+    expect(req.request.body.codigoVendedor).toBe('002');
+    expect('colorVendedor' in req.request.body).toBeFalse();
+    req.flush(usuario);
+  });
+
+  it('modificar_mismoColorEnOtraMayuscula_noLoEnvia', () => {
+    component.colorVendedor = '#112233'.toUpperCase();
+
+    component.submit();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/usuarios/1`);
+    expect('colorVendedor' in req.request.body).toBeFalse();
+    req.flush(usuario);
   });
 });

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, Subject, throwError } from 'rxjs';
+import { colorForVendedor } from '../vendor-color';
 import { PositionsService } from '../positions.service';
 import { ParadasService } from '../paradas.service';
 import { ProgresoReporte, ReporteCancelado, ReporteUbicacionesService, SolicitudReporte } from './reporte-ubicaciones.service';
@@ -96,5 +97,18 @@ describe('ReporteUbicacionesService', () => {
     const controller = new AbortController();
     await servicio.generar(solicitud, () => {}, controller.signal);
     expect(renderizador.calls.argsFor(0)[2]).toBe(controller.signal);
+  });
+
+  it('reporte_usaColorDelPadron', async () => {
+    const conColor: SolicitudReporte = {
+      ...solicitud,
+      vendedores: [
+        { codigo: '1', tipo: 'V', nombre: 'Ana', color: '#112233' },
+        { codigo: '2', tipo: 'V', nombre: 'Juan', color: null },
+      ],
+    };
+    await servicio.generar(conColor, () => {}, new AbortController().signal);
+    expect(renderizador.calls.argsFor(0)[1]).toBe('#112233');
+    expect(renderizador.calls.argsFor(1)[1]).toBe(colorForVendedor('2_V'));
   });
 });

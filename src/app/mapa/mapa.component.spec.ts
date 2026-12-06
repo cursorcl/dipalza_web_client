@@ -8,6 +8,7 @@ import { Subject, take } from 'rxjs';
 import { MapaComponent } from './mapa.component';
 import { environment } from 'environments/environment';
 import { colorForVendedor } from './vendor-color';
+import { COLOR_CLIENTE } from './capa-clientes';
 import { WSPositionService } from './ws-position.service';
 
 describe('MapaComponent', () => {
@@ -974,6 +975,36 @@ describe('MapaComponent', () => {
     });
   });
 
+  it('padronTardio_repintaMarcadoresDeVendedor', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    httpMock.expectOne(`${environment.apiUrl}/posicion`).flush([
+      { vendedorId: '001', vendedorCodigo: '0', vendedorNombre: 'Juan Perez', fechaHora: new Date().toISOString(), latitud: -33.4, longitud: -70.6 }
+    ]);
+    const marker = (component as any).markers.get('001') as L.Marker;
+    const html = () => (marker.getIcon().options as L.DivIconOptions).html as string;
+    expect(html()).toContain(colorForVendedor('001_0'));
+
+    httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '001', tipo: '0', nombre: 'Juan Perez', color: '#112233' }]);
+
+    expect(html()).toContain('fill="#112233"');
+    expect(component.vendedores()[0].color).toBe('#112233');
+  });
+
+  it('trayectoria_usaColorDelPadron', () => {
+    const httpMock = TestBed.inject(HttpTestingController);
+    httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '001', tipo: '0', nombre: 'Juan Perez', color: '#112233' }]);
+
+    component.toggleTrayectoria({ codigo: '001', tipo: '0', nombre: 'Juan Perez' });
+    httpMock.expectOne(`${environment.apiUrl}/posicion/historico`).flush([
+      { id: 1, vendedorId: '001', vendedorCodigo: '0', vendedorNombre: 'Juan Perez', fechaHora: '2026-07-26T09:00:00', latitud: -33.40, longitud: -70.60 },
+      { id: 2, vendedorId: '001', vendedorCodigo: '0', vendedorNombre: 'Juan Perez', fechaHora: '2026-07-26T09:05:00', latitud: -34.00, longitud: -71.00 }
+    ]);
+
+    const grupo = (component as any).trayectoriasPorVendedor.get('001_0') as L.LayerGroup;
+    const linea = grupo.getLayers().find(c => c instanceof L.Polyline && !(c instanceof L.Marker)) as L.Polyline;
+    expect(linea.options.color).toBe('#112233');
+  });
+
   describe('capa Clientes', () => {
     const urlClientes = `${environment.apiUrl}/clientes/posiciones`;
     const cliente = (codigo: string, lat: number, lon: number, razon: string | null = `Cliente ${codigo}`) => ({
@@ -1073,6 +1104,44 @@ describe('MapaComponent', () => {
 
       expect(marcadoresClientes().length).toBe(2);
       expect(marcadoresClientes()[0].options.title).toBe('A');
+    });
+
+    describe('color del pin', () => {
+      const colorDelPin = (m: L.Marker) => (m.getIcon().options as L.DivIconOptions).html as string;
+      const conVendedor = (codigo: string, v: string | null) =>
+        ({ ...cliente(codigo, -33.4, -70.6), codigoVendedorCliente: v });
+
+      it('colorCliente_segunSuVendedor', () => {
+        const httpMock = TestBed.inject(HttpTestingController);
+        httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '005', tipo: '0', nombre: 'Ana', color: '#112233' }]);
+        component.alternarClientes();
+        httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, conVendedor('A', '005') as any));
+        expect(colorDelPin(marcadoresClientes()[0])).toContain('fill="#112233"');
+      });
+
+      it('colorCliente_vendedorDesconocido_automatico', () => {
+        const httpMock = TestBed.inject(HttpTestingController);
+        httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([]);
+        component.alternarClientes();
+        httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, conVendedor('A', '777') as any));
+        expect(colorDelPin(marcadoresClientes()[0])).toContain(`fill="${colorForVendedor('777_0')}"`);
+      });
+
+      it('colorCliente_sinVendedor_azul', () => {
+        const httpMock = TestBed.inject(HttpTestingController);
+        httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([]);
+        component.alternarClientes();
+        httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(2, conVendedor('A', null) as any, cliente('B', -33.5, -70.7)));
+        marcadoresClientes().forEach(m => expect(colorDelPin(m)).toContain(`fill="${COLOR_CLIENTE}"`));
+      });
+
+      it('padronTardio_repintaLosClientes', () => {
+        const httpMock = TestBed.inject(HttpTestingController);
+        component.alternarClientes();
+        httpMock.expectOne(r => r.url === urlClientes).flush(respuesta(1, conVendedor('A', '005') as any));
+        httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '005', tipo: '0', nombre: 'Ana', color: '#112233' }]);
+        expect(colorDelPin(marcadoresClientes()[0])).toContain('fill="#112233"');
+      });
     });
 
     it('popupCliente_seEvaluaAlAbrir_conElPadronQueLlegoTarde', () => {

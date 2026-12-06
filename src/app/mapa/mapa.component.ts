@@ -1,14 +1,14 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, inject, OnDestroy, signal, ViewChild } from '@angular/core';
 import * as L from 'leaflet';
 import { MapInitializerService } from './map-initializer.service';
-import { HistorialPosicionDTO, HistorialResumenDiaDTO, PosicionDTO, PositionFilter, VendedorDTO, VendedorId, VendedorListItem, VentaPosicionDTO, VentaPosicionEventoDTO } from './models/model';
+import { ClientePosicionDTO, HistorialPosicionDTO, HistorialResumenDiaDTO, PosicionDTO, PositionFilter, VendedorDTO, VendedorId, VendedorListItem, VentaPosicionDTO, VentaPosicionEventoDTO } from './models/model';
 import { Subscription, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { WSPositionService } from './ws-position.service';
 import { PositionsService } from './positions.service';
 import { VendedorService } from './vendedor.service';
 import { TimeFormatter } from 'app/utils/time-formatter';
-import { colorForVendedor } from './vendor-color';
+import { colorVendedor } from './vendor-color';
 import { detectarParadas, NodoParada } from './detectar-paradas';
 import { agruparVentasPorLugar, etiquetaGrupo, GrupoVentas, resumenGrupo } from './agrupar-ventas';
 import { VendorListComponent } from './vendor-list/vendor-list.component';
@@ -16,7 +16,7 @@ import { TramosTableComponent } from './tramos-table/tramos-table.component';
 import { HistorialPanelComponent } from './historial-panel/historial-panel.component';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { contenidoPopupCliente, escaparHtml, nombreVendedorRegistro, textoContador } from './capa-clientes';
+import { COLOR_CLIENTE, contenidoPopupCliente, escaparHtml, iconoCliente, nombreVendedorRegistro, textoContador } from './capa-clientes';
 import { ClientesPosicionService } from './clientes-posicion.service';
 import { colorGrupoVentas, etiquetaDistancia } from './distancia-venta';
 
@@ -44,6 +44,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   // `vista`, pero quedan separadas para poder mostrarlas juntas más adelante.
   private ventasLayer: L.LayerGroup = L.layerGroup();
   private clientesLayer: L.LayerGroup = L.layerGroup();
+  private ultimosClientes: ClientePosicionDTO[] = [];
   private clientesSolicitud = 0;
   private tooltipRefreshInterval?: ReturnType<typeof setInterval>;
   vendedores = signal<VendedorListItem[]>([]);
@@ -137,8 +138,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     if (this.markers.has(vendedorId)) {
       marker?.setLatLng(newLatLng);
     } else {
-      const key = `${vendedorId}_${vendedorCodigo}`;
-      const markerColor = colorForVendedor(key);
+      const markerColor = colorVendedor(this.padronVendedores, vendedorId, vendedorCodigo);
       // Si es un vendedor nuevo, creamos el marcador y lo añadimos al mapa y al caché
       const label = this.generateLabel(data);
       // keyboard: false — Leaflet hace que cada marcador reciba el foco con Tab; con muchos
@@ -195,7 +195,27 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
       .subscribe((vendedores: VendedorDTO[]) => {
         this.padronVendedores = vendedores.filter(v => v.tipo === '0');
         this.actualizarListaVendedores();
+        this.repintarColores();
       });
+  }
+
+  /** El padrón puede llegar después de dibujar posiciones y clientes: se repintan con el color elegido. */
+  private repintarColores(): void {
+    this.markers.forEach((marker, vendedorId) => {
+      const posicion = this.posicionesActuales.get(vendedorId);
+      if (posicion) {
+        marker.setIcon(this.createCustomIcon(colorVendedor(this.padronVendedores, vendedorId, posicion.vendedorCodigo)));
+      }
+    });
+    if (this.clientesVisibles() && this.ultimosClientes.length > 0) {
+      this.dibujarClientes(this.ultimosClientes);
+    }
+  }
+
+  private colorCliente(c: ClientePosicionDTO): string {
+    return c.codigoVendedorCliente
+      ? colorVendedor(this.padronVendedores, c.codigoVendedorCliente, '0')
+      : COLOR_CLIENTE;
   }
 
   private actualizarListaVendedores(): void {
@@ -210,7 +230,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
         vendedorId: vendedor.codigo,
         vendedorCodigo: vendedor.tipo,
         vendedorNombre: vendedor.nombre,
-        color: colorForVendedor(key),
+        color: colorVendedor(this.padronVendedores, vendedor.codigo, vendedor.tipo),
         fechaHora: posicion?.fechaHora ?? '',
         tiempoRelativo: TimeFormatter.formatRelativeTime(posicion?.fechaHora ?? ''),
         online
@@ -410,7 +430,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
             this.mostrarToast(mensajeVacio);
             return;
           }
-          this.mostrarTrayectoria(key, puntos);
+          this.mostrarTrayectoria(key, vendedor.codigo, vendedor.tipo, puntos);
         },
         error: () => {
           this.cargando.delete(key);
@@ -438,8 +458,8 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     this.toastTimeout = setTimeout(() => this.toastMensaje.set(null), 3000);
   }
 
-  private mostrarTrayectoria(key: string, puntos: HistorialPosicionDTO[]): void {
-    const color = colorForVendedor(key);
+  private mostrarTrayectoria(key: string, codigo: string, tipo: string, puntos: HistorialPosicionDTO[]): void {
+    const color = colorVendedor(this.padronVendedores, codigo, tipo);
     const grupo = L.layerGroup();
     const coordenadas = puntos.map(p => [p.latitud, p.longitud]) as L.LatLngExpression[];
 
@@ -531,6 +551,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     } else {
       this.clientesSolicitud++;
       this.clientesLayer.clearLayers();
+      this.ultimosClientes = [];
       this.contadorClientes.set(null);
     }
   }
@@ -546,19 +567,13 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
         next: respuesta => {
           if (solicitud !== this.clientesSolicitud) return;
           this.clientesLayer.clearLayers();
+          this.ultimosClientes = respuesta.posiciones;
           this.contadorClientes.set(codigo ? textoContador(respuesta.posiciones.length, respuesta.totalClientes) : null);
           if (respuesta.posiciones.length === 0) {
             this.mostrarToast('Ningún cliente con ubicación registrada');
             return;
           }
-          const bounds = L.latLngBounds([]);
-          respuesta.posiciones.forEach(c => {
-            const latLng = L.latLng(c.latitud, c.longitud);
-            L.marker(latLng, { keyboard: false, title: c.razon ?? c.codigo, icon: this.createCustomIcon('#2e86c1') })
-              .bindPopup(() => contenidoPopupCliente(c, nombreVendedorRegistro(this.padronVendedores, c.codigoVendedorRegistro)))
-              .addTo(this.clientesLayer);
-            bounds.extend(latLng);
-          });
+          const bounds = this.dibujarClientes(respuesta.posiciones);
           if (ajustarVista) {
             this.map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16 });
           }
@@ -566,11 +581,26 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
         error: () => {
           if (solicitud === this.clientesSolicitud) {
             this.clientesLayer.clearLayers();
+            this.ultimosClientes = [];
             this.contadorClientes.set(null);
             this.mostrarToast('No se pudo obtener los clientes');
           }
         }
       });
+  }
+
+  /** Dibuja un pin por cliente con el color de su vendedor; devuelve los límites que abarcan. */
+  private dibujarClientes(clientes: ClientePosicionDTO[]): L.LatLngBounds {
+    this.clientesLayer.clearLayers();
+    const bounds = L.latLngBounds([]);
+    clientes.forEach(c => {
+      const latLng = L.latLng(c.latitud, c.longitud);
+      L.marker(latLng, { keyboard: false, title: c.razon ?? c.codigo, icon: iconoCliente(this.colorCliente(c)) })
+        .bindPopup(() => contenidoPopupCliente(c, nombreVendedorRegistro(this.padronVendedores, c.codigoVendedorRegistro)))
+        .addTo(this.clientesLayer);
+      bounds.extend(latLng);
+    });
+    return bounds;
   }
 
   private cargarVentas(ajustarVista = true): void {
@@ -749,23 +779,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   }
 
   createCustomIcon(color: string): L.DivIcon {
-    // Definimos un SVG de tipo "pin" o "gota"
-    const svgTemplate = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32">
-      <path fill="${color}" stroke="#FFFFFF" stroke-width="1" 
-        d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-12-7z"/>
-      <circle fill="#FFFFFF" cx="12" cy="9" r="4"/>
-    </svg>
-  `;
-
-    return L.divIcon({
-      html: svgTemplate,
-      className: 'custom-vendedor-icon', // Clase para quitar estilos por defecto de Leaflet
-      iconSize: [32, 32],
-      iconAnchor: [16, 32], // El punto de anclaje es la base del pin
-      popupAnchor: [0, -32],
-      tooltipAnchor: [16, -32] // Alineación para que el tooltip flote sobre el pin
-    });
+    return iconoCliente(color);
   }
 
 }

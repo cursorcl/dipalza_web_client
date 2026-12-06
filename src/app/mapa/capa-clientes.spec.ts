@@ -1,5 +1,5 @@
 import { ClientePosicionDTO } from './models/model';
-import { contenidoPopupCliente, textoContador } from './capa-clientes';
+import { COLOR_CLIENTE, contenidoPopupCliente, iconoCliente, textoContador } from './capa-clientes';
 
 const cliente = (parcial: Partial<ClientePosicionDTO> = {}): ClientePosicionDTO => ({
   rut: '1-9', codigo: 'C1', razon: 'Almacén Uno', direccion: 'Calle 1',
@@ -33,5 +33,11 @@ describe('capa-clientes', () => {
     expect(html).toContain('Registrado el 05-12-2026 09:59 por Juan');
     expect(html).not.toContain('null');
     expect(html).not.toContain('<br><br>');
+  });
+
+  it('iconoCliente_conColor', () => {
+    const html = (c?: string) => (iconoCliente(c).options.html as string);
+    expect(html('#112233')).toContain('fill="#112233"');
+    expect(html()).toContain(`fill="${COLOR_CLIENTE}"`);
   });
 });

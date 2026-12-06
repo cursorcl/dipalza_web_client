@@ -103,7 +103,7 @@ describe('ReporteUbicacionesDialogComponent', () => {
     await componente.generar();
 
     const solicitud: SolicitudReporte = servicio.generar.calls.mostRecent().args[0];
-    expect(solicitud.vendedores).toEqual([{ codigo: '002', tipo: '0', nombre: 'Beto' }]);
+    expect(solicitud.vendedores).toEqual([{ codigo: '002', tipo: '0', nombre: 'Beto', color: 'hsl(0, 70%, 50%)' }]);
     expect(solicitud.desde).toBe('2026-01-01');
     expect(solicitud.hasta).toBe('2026-01-01');
     expect(solicitud.usuario).toBe('Ana Soto');

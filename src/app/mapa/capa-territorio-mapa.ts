@@ -6,8 +6,14 @@ import {
   ESTILOS_SELECCION, OPACIDAD_HOVER, OPACIDAD_RELLENO, OPACIDAD_SELECCION,
 } from './capa-territorio';
 
-/** Panes propios, por encima del relleno (overlayPane, 400) y por debajo de los marcadores (600). */
-const PANES: [string, number][] = [['territorioLineas', 450], ['territorioResalte', 460], ['territorioExterior', 470]];
+/**
+ * Panes propios. El relleno va bajo overlayPane (400) para no tapar ni quitarle los clics al recorrido
+ * del vendedor; las líneas, el resalte y el contorno van sobre él y bajo los marcadores (600).
+ */
+const PANE_RELLENO = 'territorioRelleno';
+const PANES: [string, number, boolean][] = [
+  [PANE_RELLENO, 350, true], ['territorioLineas', 450, false], ['territorioResalte', 460, false], ['territorioExterior', 470, false],
+];
 const ATRIBUCION = 'Límites © OpenStreetMap';
 
 /**
@@ -27,16 +33,25 @@ export class CapaTerritorio {
   private resalteHover: L.LayerGroup | null = null;
   private resalteSeleccion: L.LayerGroup | null = null;
   private popup: L.Popup | null = null;
+  /** El click de la comuna se propaga después al mapa: esta marca evita que el mapa la desmarque. */
+  private clicEnComuna = false;
 
   constructor(
     private readonly map: L.Map,
     private readonly nombreDe: (codigo: string | null) => string,
     private readonly colorDe: (codigo: string) => string,
   ) {
-    PANES.forEach(([nombre, z]) => {
+    PANES.forEach(([nombre, z, interactivo]) => {
       const pane = map.getPane(nombre) ?? map.createPane(nombre);
       pane.style.zIndex = String(z);
-      pane.style.pointerEvents = 'none';
+      if (!interactivo) pane.style.pointerEvents = 'none';
+    });
+    // La tarjeta no se cierra sola en el preclick del mapa (closeOnClick: false): si lo hiciera, el
+    // segundo clic sobre la comuna seleccionada la volvería a abrir en vez de desmarcarla. Un clic en el
+    // mapa fuera de las comunas la cierra acá.
+    map.on('click', () => {
+      if (this.clicEnComuna) { this.clicEnComuna = false; return; }
+      this.deseleccionar();
     });
   }
 
@@ -60,6 +75,7 @@ export class CapaTerritorio {
     this.limpiar();
     comunas.forEach(c => {
       const capa = L.geoJSON(c.feature, {
+        pane: PANE_RELLENO,
         attribution: ATRIBUCION,
         style: () => ({ stroke: false, fillColor: this.color(c.principal), fillOpacity: OPACIDAD_RELLENO }),
         onEachFeature: (_f, layer) => {
@@ -125,6 +141,7 @@ export class CapaTerritorio {
   }
 
   private alHacerClic(c: ComunaTerritorio, capa: L.GeoJSON, latlng: L.LatLng): void {
+    this.clicEnComuna = true;
     const misma = c.comuna === this.seleccionada;
     this.deseleccionar();
     this.quitarHover();
@@ -132,7 +149,7 @@ export class CapaTerritorio {
     this.seleccionada = c.comuna;
     capa.setStyle({ fillOpacity: OPACIDAD_SELECCION });
     this.resalteSeleccion = this.contornoDe(c, ESTILOS_SELECCION).addTo(this.resalte);
-    const popup = L.popup({ className: 'popup-territorio', maxWidth: 320 }).setLatLng(latlng).setContent(this.contenido(c));
+    const popup = L.popup({ className: 'popup-territorio', maxWidth: 320, closeOnClick: false }).setLatLng(latlng).setContent(this.contenido(c));
     this.popup = popup;
     // Cerrar la tarjeta (botón ×, clic en el mapa u otra tarjeta) quita la selección.
     popup.on('remove', () => { if (this.popup === popup) this.deseleccionar(); });

@@ -1388,7 +1388,20 @@ describe('MapaComponent', () => {
     };
     const padron = (httpMock: HttpTestingController) =>
       httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '002', tipo: '0', nombre: 'Cristian Pavez', color: '#4ad926' }]);
-    const clicEnPapudo = () => rellenos()[0].fire('click', { latlng: L.latLng(-32.5, -71.4) });
+    // Secuencia de un clic real en Leaflet: preclick del mapa, click de la capa y click del mapa.
+    const clicEnPapudo = () => {
+      const map: L.Map = (component as any).map;
+      const latlng = L.latLng(-32.5, -71.4);
+      map.fire('preclick', { latlng });
+      rellenos()[0].fire('click', { latlng });
+      map.fire('click', { latlng });
+    };
+    const clicEnMapaFuera = () => {
+      const map: L.Map = (component as any).map;
+      const latlng = L.latLng(-33.9, -70.1);
+      map.fire('preclick', { latlng });
+      map.fire('click', { latlng });
+    };
 
     it('alternarTerritorio_activa_dibujaComunasConColorDelPadron', () => {
       const httpMock = TestBed.inject(HttpTestingController);
@@ -1459,12 +1472,28 @@ describe('MapaComponent', () => {
       responder(httpMock);
 
       clicEnPapudo();
+      const popup: L.Popup = capa().popup;
       clicEnPapudo();
       expect(capa().seleccionada).toBeNull();
+      expect(popup.isOpen()).toBeFalse();
 
       clicEnPapudo();
       (component as any).map.closePopup();
       expect(capa().seleccionada).toBeNull();
+
+      clicEnPapudo();
+      clicEnMapaFuera();
+      expect(capa().seleccionada).toBeNull();
+    });
+
+    it('rellenoDebajoDelRecorrido_enSuPropioPane', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarTerritorio();
+      responder(httpMock);
+
+      const map: L.Map = (component as any).map;
+      expect(rellenos()[0].options.pane).toBe('territorioRelleno');
+      expect(map.getPane('territorioRelleno')!.style.zIndex).toBe('350');
     });
 
     it('apagarConSeleccion_limpiaTodo', () => {

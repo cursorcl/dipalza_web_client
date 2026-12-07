@@ -166,3 +166,55 @@
         6px -6px 0 1px rgba(0, 0, 0, 0.3),
         0 1px 3px rgba(0, 0, 0, 0.4);
 }
+
+// Capa Territorio: sin el rectángulo de foco del navegador al hacer clic en una comuna.
+.leaflet-interactive:focus {
+    outline: none;
+}
+
+// Tarjeta de la comuna (capa Territorio); reutiliza .popup-cliente para título y detalle.
+.popup-comuna {
+    min-width: 220px;
+
+    .popup-comuna__seccion {
+        margin: 8px 0 3px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: #555;
+    }
+
+    .popup-comuna__fila {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+        font-size: 13px;
+        line-height: 1.35;
+
+        & + .popup-comuna__fila {
+            margin-top: 4px;
+        }
+    }
+
+    .popup-comuna__punto {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        margin-top: 3px;
+        border-radius: 3px;
+        border: 1px solid rgba(0, 0, 0, .2);
+    }
+
+    .popup-comuna__rutas {
+        font-size: 12px;
+        color: #6c757d;
+    }
+
+    .popup-comuna__num {
+        margin-left: auto;
+        padding-left: 8px;
+        font-variant-numeric: tabular-nums;
+        color: #444;
+    }
+}

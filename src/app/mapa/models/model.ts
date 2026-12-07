@@ -110,3 +110,32 @@ export interface ClientesPosicionesDTO {
     totalClientes: number;
     posiciones: ClientePosicionDTO[];
 }
+
+// GET /api/territorio: clientes activos por comuna, vendedor y ruta (capa Territorio).
+export interface RutaClientesDTO {
+    codigo: string | null;
+    descripcion: string | null;
+    clientes: number;
+}
+
+export interface RepartoVendedorDTO {
+    codigoVendedor: string | null;
+    clientes: number;
+    rutas: RutaClientesDTO[];
+}
+
+export interface ComunaTerritorioDTO {
+    comuna: string;
+    clientes: number;
+    reparto: RepartoVendedorDTO[];
+}
+
+export interface SinComunaDTO {
+    clientes: number;
+    ciudades: { ciudad: string; clientes: number }[];
+}
+
+export interface TerritorioDTO {
+    comunas: ComunaTerritorioDTO[];
+    sinComuna: SinComunaDTO;
+}

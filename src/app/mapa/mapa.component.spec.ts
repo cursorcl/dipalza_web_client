@@ -9,6 +9,7 @@ import { MapaComponent } from './mapa.component';
 import { environment } from 'environments/environment';
 import { colorForVendedor } from './vendor-color';
 import { COLOR_CLIENTE } from './capa-clientes';
+import { URL_COMUNAS } from './territorio.service';
 import { WSPositionService } from './ws-position.service';
 
 describe('MapaComponent', () => {
@@ -1286,10 +1287,10 @@ describe('MapaComponent', () => {
       TestBed.inject(HttpTestingController).match(r => r.url === urlClientes);
     });
 
-    it('la barra del zoom queda con +, −, Clientes, Reporte y Simbología en ese orden', () => {
+    it('la barra del zoom queda con +, −, Clientes, Territorio, Reporte y Simbología en ese orden', () => {
       const esquina: HTMLElement = fixture.nativeElement.querySelector('.leaflet-top.leaflet-left');
       const titulos = Array.from(esquina.querySelectorAll('a, button')).map(b => b.getAttribute('title'));
-      expect(titulos).toEqual(['Acercar', 'Alejar', 'Clientes', 'Reporte de ubicaciones', 'Simbología']);
+      expect(titulos).toEqual(['Acercar', 'Alejar', 'Clientes', 'Territorio', 'Reporte de ubicaciones', 'Simbología']);
     });
 
     it('el botón de impresora abre el reporte de ubicaciones', () => {
@@ -1361,5 +1362,173 @@ describe('MapaComponent', () => {
     const titulo = fixture.nativeElement.querySelector('app-tramos-table .tramos-table__titulo').textContent;
     const [a, m, d] = new Date().toLocaleDateString('en-CA').split('-');
     expect(titulo).toContain(`${d}/${m}/${a}`);
+  });
+
+  describe('capa Territorio', () => {
+    const urlTerritorio = `${environment.apiUrl}/territorio`;
+    const geo = {
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature', properties: { comuna: 'Papudo' },
+        geometry: { type: 'Polygon', coordinates: [[[-71.5, -32.6], [-71.3, -32.6], [-71.3, -32.4], [-71.5, -32.4], [-71.5, -32.6]]] },
+      }],
+    };
+    const territorio = {
+      comunas: [{ comuna: 'Papudo', clientes: 121, reparto: [
+        { codigoVendedor: '002', clientes: 98, rutas: [{ codigo: '002', descripcion: 'PAPUDO', clientes: 98 }] },
+        { codigoVendedor: '012', clientes: 23, rutas: [{ codigo: '001', descripcion: 'LA LIGUA', clientes: 23 }] },
+      ] }],
+      sinComuna: { clientes: 0, ciudades: [] },
+    };
+    const capa = () => (component as any).territorio;
+    const rellenos = (): L.Path[] => capa().relleno.getLayers().flatMap((l: any) => l.getLayers ? l.getLayers() : [l]);
+    const responder = (httpMock: HttpTestingController) => {
+      httpMock.expectOne(URL_COMUNAS).flush(geo);
+      httpMock.expectOne(urlTerritorio).flush(territorio);
+    };
+    const padron = (httpMock: HttpTestingController) =>
+      httpMock.expectOne(`${environment.apiUrl}/vendedores`).flush([{ codigo: '002', tipo: '0', nombre: 'Cristian Pavez', color: '#4ad926' }]);
+    // Secuencia de un clic real en Leaflet: preclick del mapa, click de la capa y click del mapa.
+    const clicEnPapudo = () => {
+      const map: L.Map = (component as any).map;
+      const latlng = L.latLng(-32.5, -71.4);
+      map.fire('preclick', { latlng });
+      rellenos()[0].fire('click', { latlng });
+      map.fire('click', { latlng });
+    };
+    const clicEnMapaFuera = () => {
+      const map: L.Map = (component as any).map;
+      const latlng = L.latLng(-33.9, -70.1);
+      map.fire('preclick', { latlng });
+      map.fire('click', { latlng });
+    };
+
+    it('alternarTerritorio_activa_dibujaComunasConColorDelPadron', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      padron(httpMock);
+
+      component.alternarTerritorio();
+      responder(httpMock);
+
+      expect(component.territorioVisible()).toBeTrue();
+      expect(rellenos().length).toBe(1);
+      expect(rellenos()[0].options.fillColor).toBe('#4ad926');
+    });
+
+    it('padronTardio_repintaComunas', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+
+      component.alternarTerritorio();
+      responder(httpMock);
+      expect(rellenos()[0].options.fillColor).toBe(colorForVendedor('002_0'));
+
+      padron(httpMock);
+
+      expect(rellenos()[0].options.fillColor).toBe('#4ad926');
+    });
+
+    it('apagarConRespuestaEnCamino_descarta', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+
+      component.alternarTerritorio();
+      component.alternarTerritorio();
+      httpMock.match(URL_COMUNAS).forEach(r => r.flush(geo));
+      httpMock.match(urlTerritorio).forEach(r => r.flush(territorio));
+
+      expect(component.territorioVisible()).toBeFalse();
+      expect(rellenos().length).toBe(0);
+    });
+
+    it('errorDelEndpoint_muestraToast', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+
+      component.alternarTerritorio();
+      httpMock.expectOne(URL_COMUNAS).flush(geo);
+      httpMock.expectOne(urlTerritorio).flush('falla', { status: 500, statusText: 'Error' });
+
+      expect(component.toastMensaje()).toBe('No se pudo obtener el territorio');
+      expect(rellenos().length).toBe(0);
+    });
+
+    it('clicEnComuna_seleccionaYAbrePopup', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      padron(httpMock);
+      component.alternarTerritorio();
+      responder(httpMock);
+
+      clicEnPapudo();
+
+      expect(capa().seleccionada).toBe('Papudo');
+      expect(capa().resalte.getLayers().length).toBeGreaterThan(0);
+      const popup = (component as any).map.getContainer().querySelector('.leaflet-popup-content');
+      expect(popup?.textContent).toContain('Cubre (81%)');
+      expect(popup?.textContent).toContain('Cristian Pavez');
+      expect(popup?.textContent).toContain('LA LIGUA');
+    });
+
+    it('clicDeNuevo_oCerrarPopup_deselecciona', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarTerritorio();
+      responder(httpMock);
+
+      clicEnPapudo();
+      const popup: L.Popup = capa().popup;
+      clicEnPapudo();
+      expect(capa().seleccionada).toBeNull();
+      expect(popup.isOpen()).toBeFalse();
+
+      clicEnPapudo();
+      (component as any).map.closePopup();
+      expect(capa().seleccionada).toBeNull();
+
+      clicEnPapudo();
+      clicEnMapaFuera();
+      expect(capa().seleccionada).toBeNull();
+    });
+
+    it('rellenoDebajoDelRecorrido_enSuPropioPane', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarTerritorio();
+      responder(httpMock);
+
+      const map: L.Map = (component as any).map;
+      expect(rellenos()[0].options.pane).toBe('territorioRelleno');
+      expect(map.getPane('territorioRelleno')!.style.zIndex).toBe('350');
+    });
+
+    it('apagarConSeleccion_limpiaTodo', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      component.alternarTerritorio();
+      responder(httpMock);
+      clicEnPapudo();
+      const popup: L.Popup = capa().popup;
+      expect(popup.isOpen()).toBeTrue();
+
+      component.alternarTerritorio();
+
+      expect(capa().seleccionada).toBeNull();
+      // Leaflet saca la tarjeta del DOM 200 ms después (animación de desvanecido); lo que importa es que se cerró.
+      expect(popup.isOpen()).toBeFalse();
+      expect(capa().resalte.getLayers().length).toBe(0);
+      expect(capa().lineas.getLayers().length).toBe(0);
+      expect(capa().exterior.getLayers().length).toBe(0);
+      expect(rellenos().length).toBe(0);
+    });
+
+    it('panesDelTerritorio_noCapturanMouse', () => {
+      const map: L.Map = (component as any).map;
+      [['territorioLineas', '450'], ['territorioResalte', '460'], ['territorioExterior', '470']].forEach(([pane, z]) => {
+        expect(map.getPane(pane)!.style.pointerEvents).toBe('none');
+        expect(map.getPane(pane)!.style.zIndex).toBe(z);
+      });
+    });
+
+    it('boton_Territorio_reflejaEstado', () => {
+      const boton: HTMLButtonElement = fixture.nativeElement.querySelector('button[aria-label="Territorio"]');
+      expect(boton.getAttribute('aria-pressed')).toBe('false');
+      boton.click();
+      fixture.detectChanges();
+      expect(boton.getAttribute('aria-pressed')).toBe('true');
+    });
   });
 });

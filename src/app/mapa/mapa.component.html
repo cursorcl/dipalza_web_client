@@ -17,6 +17,10 @@
         title="Clientes" aria-label="Clientes" [attr.aria-pressed]="clientesVisibles()" (click)="alternarClientes()">
         <i class="fas fa-user" aria-hidden="true"></i>
       </button>
+      <button type="button" class="herramientas-mapa__btn" [class.herramientas-mapa__btn--activo]="territorioVisible()"
+        title="Territorio" aria-label="Territorio" [attr.aria-pressed]="territorioVisible()" (click)="alternarTerritorio()">
+        <i class="fas fa-draw-polygon" aria-hidden="true"></i>
+      </button>
       <button type="button" class="herramientas-mapa__btn" title="Reporte de ubicaciones" aria-label="Reporte de ubicaciones"
         (click)="abrirReporte()">
         <i class="fas fa-print" aria-hidden="true"></i>

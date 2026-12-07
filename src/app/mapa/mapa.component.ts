@@ -2,7 +2,7 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, inject, OnDestroy, si
 import * as L from 'leaflet';
 import { MapInitializerService } from './map-initializer.service';
 import { ClientePosicionDTO, HistorialPosicionDTO, HistorialResumenDiaDTO, PosicionDTO, PositionFilter, VendedorDTO, VendedorId, VendedorListItem, VentaPosicionDTO, VentaPosicionEventoDTO } from './models/model';
-import { Subscription, of } from 'rxjs';
+import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { WSPositionService } from './ws-position.service';
 import { PositionsService } from './positions.service';
@@ -20,6 +20,9 @@ import { COLOR_CLIENTE, contenidoPopupCliente, escaparHtml, iconoCliente, iconoV
 import { ClientesPosicionService } from './clientes-posicion.service';
 import { SimbologiaMapaComponent } from './simbologia-mapa/simbologia-mapa.component';
 import { etiquetaDistancia, grupoLejos } from './distancia-venta';
+import { TerritorioService } from './territorio.service';
+import { comunasDelTerritorio, contornoExterior } from './capa-territorio';
+import { CapaTerritorio } from './capa-territorio-mapa';
 
 type VistaMapa = 'recorrido' | 'ventas' | 'ambos';
 const muestraRecorrido = (v: VistaMapa) => v !== 'ventas';
@@ -69,6 +72,9 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   consulta = signal<ConsultaMapa | null>(null);
 
   clientesVisibles = signal(false);
+  territorioVisible = signal(false);
+  private territorio!: CapaTerritorio;
+  private territorioSolicitud = 0;
   // Panel con el significado de cada símbolo, abierto con el botón (i) de la barra.
   simbologiaVisible = signal(false);
   /** "N de M clientes registrados" solo cuando hay un vendedor consultado; null si no. */
@@ -84,6 +90,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
   private positionService = inject(PositionsService);
   private vendedorService = inject(VendedorService);
   private clientesService = inject(ClientesPosicionService);
+  private territorioService = inject(TerritorioService);
   private destroyRef = inject(DestroyRef);
   private modalService = inject(NgbModal);
   private reporteAbierto = false;
@@ -93,6 +100,8 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     this.map = this.mapInit.createMap(this.mapEl.nativeElement);
     this.agregarHerramientasAlMapa();
     this.map.addLayer(this.historialLayer);
+    this.territorio = new CapaTerritorio(this.map, codigo => this.nombreVendedor(codigo),
+      codigo => colorVendedor(this.padronVendedores, codigo, '0'));
     this.loadInitialPositions();
     this.cargarPadronVendedores();
     this.wsPosicionService.connect();
@@ -228,6 +237,15 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     if (this.clientesVisibles() && this.ultimosClientes.length > 0) {
       this.dibujarClientes(this.ultimosClientes);
     }
+    if (this.territorioVisible()) {
+      this.territorio.repintar();
+    }
+  }
+
+  /** Nombre del vendedor según el padrón; si no está, su código; "Sin vendedor" para los clientes sin vendedor. */
+  private nombreVendedor(codigo: string | null): string {
+    if (!codigo) return 'Sin vendedor';
+    return this.padronVendedores.find(v => v.codigo.trim() === codigo.trim())?.nombre ?? codigo;
   }
 
   private colorCliente(c: ClientePosicionDTO): string {
@@ -581,6 +599,47 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
       this.ultimosClientes = [];
       this.contadorClientes.set(null);
     }
+  }
+
+  alternarTerritorio(): void {
+    const visible = !this.territorioVisible();
+    this.territorioVisible.set(visible);
+    if (visible) {
+      this.territorio.activar();
+      this.cargarTerritorio();
+    } else {
+      this.territorioSolicitud++;
+      this.territorio.desactivar();
+    }
+  }
+
+  /**
+   * Pide en paralelo los límites comunales (fijos, cacheados) y el reparto en vivo; descarta respuestas
+   * viejas. No mueve la vista salvo que el mapa esté vacío, para no perder el zoom del usuario.
+   */
+  private cargarTerritorio(): void {
+    const solicitud = ++this.territorioSolicitud;
+    const vigente = () => solicitud === this.territorioSolicitud && this.territorioVisible();
+    forkJoin({ geo: this.territorioService.comunas(), dto: this.territorioService.obtener() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ geo, dto }) => {
+          if (!vigente()) return;
+          const comunas = comunasDelTerritorio(geo, dto);
+          this.territorio.dibujar(comunas);
+          if (comunas.length > 0 && this.markers.size === 0 && !this.clientesVisibles()) {
+            this.map.fitBounds(this.territorio.relleno.getBounds(), { padding: [20, 20] });
+          }
+          contornoExterior(comunas)
+            .then(contorno => { if (vigente()) this.territorio.ponerContorno(contorno); })
+            .catch(err => console.error('No se pudo calcular el contorno del territorio', err));
+        },
+        error: () => {
+          if (!vigente()) return;
+          this.territorio.limpiar();
+          this.mostrarToast('No se pudo obtener el territorio');
+        }
+      });
   }
 
   /** Con la capa activa, pide los clientes del vendedor consultado (o todos); descarta respuestas viejas. */

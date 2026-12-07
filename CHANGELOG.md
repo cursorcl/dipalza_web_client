@@ -1,3 +1,10 @@
+# [1.35.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.34.0...v1.35.0) (2026-12-07)
+
+
+### Features
+
+* capa Territorio en el mapa con el color del vendedor que cubre cada comuna ([#65](https://github.com/cursorcl/dipalza_web_client/issues/65)) ([61f0fb0](https://github.com/cursorcl/dipalza_web_client/commit/61f0fb0c0023ea00313d20d347bbc2f4e15f863e))
+
 # [1.34.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.33.0...v1.34.0) (2026-12-06)
 
 

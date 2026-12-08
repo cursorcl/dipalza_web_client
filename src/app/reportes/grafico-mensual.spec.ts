@@ -1,4 +1,4 @@
-import { conAtendidos, etiquetasSobreBarras, topesDeBarras, etiquetaMes, etiquetaTooltip, graficoMensual, sinAtender, transparentar } from './grafico-mensual';
+import { conAtendidos, porcentajeAtendido, textoTope, topesDeBarras, etiquetaMes, etiquetaTooltip, graficoMensual, sinAtender, transparentar } from './grafico-mensual';
 import { SerieMensualVendedor } from './models/reporte-clientes.models';
 
 const series: SerieMensualVendedor[] = [
@@ -60,7 +60,7 @@ describe('tooltip de la barra', () => {
   it('muestraAtendidosYCarteraDelMes', () => {
     const label = (graficoMensual(series, colorDe).options!.plugins!.tooltip!.callbacks as any).label;
     expect(label({ datasetIndex: 0, dataIndex: 0 }))
-      .toEqual(['005 · Ana', 'Atendidos: 12', 'Cartera: 40 clientes']);
+      .toEqual(['005 · Ana', 'Atendidos: 12 (30%)', 'Cartera: 40 clientes']);
   });
 
   it('mesSinFoto_diceSinRegistro', () => {
@@ -87,7 +87,7 @@ describe('graficoMensual con cartera apilada', () => {
 
   it('conCartera_elTooltipDeLaParteSinAtenderMuestraElMismoDetalle', () => {
     const label = (graficoMensual(series, colorDe, true).options!.plugins!.tooltip!.callbacks as any).label;
-    expect(label({ datasetIndex: 3, dataIndex: 1 })).toEqual(['010', 'Atendidos: 3', 'Cartera: 10 clientes']);
+    expect(label({ datasetIndex: 3, dataIndex: 1 })).toEqual(['010', 'Atendidos: 3 (30%)', 'Cartera: 10 clientes']);
   });
 });
 
@@ -108,7 +108,8 @@ describe('sinAtender y transparentar', () => {
 describe('números sobre las barras', () => {
   it('elGraficoIncluyeElPluginYEspacioArriba', () => {
     const c = graficoMensual(series, colorDe);
-    expect(c.plugins).toContain(etiquetasSobreBarras);
+    expect(c.plugins?.length).toBe(1);
+    expect(c.plugins![0].id).toBe('etiquetasSobreBarras');
     expect((c.options!.layout!.padding as any).top).toBeGreaterThan(0);
   });
 
@@ -128,5 +129,25 @@ describe('números sobre las barras', () => {
     const ds = graficoMensual(series, colorDe, true).data.datasets as any[];
     const topes = topesDeBarras(ds, i => i % 2 === 0);
     expect(topes.find(t => t.pila === '005' && t.indice === 0)?.total).toBe(12);
+  });
+});
+
+describe('texto del tope con cartera', () => {
+  it('porcentajeAtendido_conDecimalBajo10YEnteroDesde10', () => {
+    expect(porcentajeAtendido(12, 607)).toBe('2,0%');
+    expect(porcentajeAtendido(43, 625)).toBe('6,9%');
+    expect(porcentajeAtendido(12, 40)).toBe('30%');
+    expect(porcentajeAtendido(5, 0)).toBeNull();
+    expect(porcentajeAtendido(5, null)).toBeNull();
+  });
+
+  it('conCartera_dosNumerosYPorcentaje', () => {
+    expect(textoTope(12, 607, true)).toEqual(['12 / 607', '2,0%']);
+  });
+
+  it('sinCarteraOSinFoto_soloAtendidos', () => {
+    expect(textoTope(12, 607, false)).toEqual(['12']);
+    expect(textoTope(15, null, true)).toEqual(['15']);
+    expect(textoTope(3, 0, true)).toEqual(['3']);
   });
 });

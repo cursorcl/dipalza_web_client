@@ -15,9 +15,29 @@ export function nombreSerie(s: SerieMensualVendedor): string {
   return nombre ? `${s.codigoVendedor} · ${nombre}` : s.codigoVendedor;
 }
 
+/** Porcentaje de la cartera atendido ("2,1%" bajo 10, "35%" desde 10); null sin cartera o con cartera 0. */
+export function porcentajeAtendido(atendidos: number, cartera: number | null): string | null {
+  if (!cartera) {
+    return null;
+  }
+  const pct = (atendidos / cartera) * 100;
+  return `${pct < 10 ? pct.toFixed(1).replace('.', ',') : Math.round(pct)}%`;
+}
+
+/** Líneas del número sobre la barra: con cartera, "atendidos / cartera" y el porcentaje; si no, los atendidos. */
+export function textoTope(atendidos: number, cartera: number | null, conCartera: boolean): string[] {
+  const pct = porcentajeAtendido(atendidos, cartera);
+  if (!conCartera || cartera === null || pct === null) {
+    return [String(atendidos)];
+  }
+  return [`${atendidos} / ${cartera}`, pct];
+}
+
 /** Texto al pasar sobre una barra: atendidos y la cartera de clientes asociados del mes. */
 export function etiquetaTooltip(nombre: string, atendidos: number, cartera: number | null): string[] {
-  return [`${nombre}`, `Atendidos: ${atendidos}`, cartera === null ? 'Cartera: sin registro' : `Cartera: ${cartera} clientes`];
+  const pct = porcentajeAtendido(atendidos, cartera);
+  return [`${nombre}`, `Atendidos: ${atendidos}${pct ? ` (${pct})` : ''}`,
+    cartera === null ? 'Cartera: sin registro' : `Cartera: ${cartera} clientes`];
 }
 
 /** Vendedores con al menos un cliente atendido en el rango (los demás no aportan barras). */
@@ -72,49 +92,61 @@ export function topesDeBarras(datasets: DatasetConPila[], visible: (i: number) =
   return [...topes.values()].filter(t => t.total > 0);
 }
 
-/** Escribe sobre cada barra su total; si el número no cabe a lo ancho de la barra, lo gira en vertical. */
-export const etiquetasSobreBarras: Plugin<'bar'> = {
-  id: 'etiquetasSobreBarras',
-  afterDatasetsDraw(chart: Chart<'bar'>) {
-    const ctx = chart.ctx;
-    ctx.save();
-    ctx.font = '600 11px sans-serif';
-    ctx.fillStyle = '#343a40';
-    for (const tope of topesDeBarras(chart.data.datasets as DatasetConPila[], i => chart.isDatasetVisible(i))) {
-      const barras = tope.datasets.map(i => chart.getDatasetMeta(i).data[tope.indice]).filter(b => !!b);
-      if (!barras.length) {
-        continue;
+/** Texto (una o más líneas) de la barra de la pila `pila` en el mes `indice`. */
+export type TextoDeBarra = (pila: string, indice: number, total: number) => string[];
+
+const ALTO_LINEA = 13;
+
+/**
+ * Escribe sobre cada barra su texto (por defecto, el total). Si alguna línea no cabe a lo ancho de la barra,
+ * escribe todo en una sola línea girada en vertical.
+ */
+export function etiquetasSobreBarras(textoDe: TextoDeBarra = (_p, _i, total) => [String(total)]): Plugin<'bar'> {
+  return {
+    id: 'etiquetasSobreBarras',
+    afterDatasetsDraw(chart: Chart<'bar'>) {
+      const ctx = chart.ctx;
+      ctx.save();
+      ctx.font = '600 11px sans-serif';
+      ctx.fillStyle = '#343a40';
+      for (const tope of topesDeBarras(chart.data.datasets as DatasetConPila[], i => chart.isDatasetVisible(i))) {
+        const barras = tope.datasets.map(i => chart.getDatasetMeta(i).data[tope.indice]).filter(b => !!b);
+        if (!barras.length) {
+          continue;
+        }
+        const { x, width } = barras[0].getProps(['x', 'width'], true) as { x: number; width: number };
+        const y = Math.min(...barras.map(b => (b.getProps(['y'], true) as { y: number }).y));
+        const lineas = textoDe(tope.pila, tope.indice, tope.total);
+        if (lineas.every(l => ctx.measureText(l).width <= width + 2)) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          lineas.forEach((l, n) => ctx.fillText(l, x, y - 2 - (lineas.length - 1 - n) * ALTO_LINEA));
+        } else {
+          ctx.save();
+          ctx.translate(x, y - 3);
+          ctx.rotate(-Math.PI / 2);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lineas.join('  '), 0, 0);
+          ctx.restore();
+        }
       }
-      const { x, width } = barras[0].getProps(['x', 'width'], true) as { x: number; width: number };
-      const y = Math.min(...barras.map(b => (b.getProps(['y'], true) as { y: number }).y));
-      const texto = String(tope.total);
-      if (ctx.measureText(texto).width <= width + 2) {
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(texto, x, y - 2);
-      } else {
-        ctx.save();
-        ctx.translate(x, y - 3);
-        ctx.rotate(-Math.PI / 2);
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(texto, 0, 0);
-        ctx.restore();
-      }
+      ctx.restore();
     }
-    ctx.restore();
-  }
-};
+  };
+}
 
 /**
  * Barras agrupadas por mes: una barra por vendedor, en su color, con los clientes distintos atendidos.
  * Con `conCartera`, encima de los atendidos se apila (mismo color, translúcido) el resto de su cartera,
- * así la altura total de la barra es la cartera del mes. Cada barra lleva su total en el tope.
+ * así la altura total de la barra es la cartera del mes. Cada barra lleva en el tope sus atendidos o, con
+ * cartera, "atendidos / cartera" y el porcentaje atendido.
  * Sin leyenda: los colores se explican en el (i).
  */
 export function graficoMensual(series: SerieMensualVendedor[], colorDe: (s: SerieMensualVendedor) => string,
   conCartera = false): ChartConfiguration<'bar'> {
   const meses = series[0]?.puntos.map(p => p.mes) ?? [];
+  const porCodigo = new Map(series.map(s => [s.codigoVendedor, s]));
   // Vendedor de cada dataset, para el tooltip (con cartera hay dos datasets por vendedor).
   const serieDe: SerieMensualVendedor[] = [];
   const datasets = series.flatMap(s => {
@@ -135,12 +167,15 @@ export function graficoMensual(series: SerieMensualVendedor[], colorDe: (s: Seri
   return {
     type: 'bar',
     data: { labels: meses.map(etiquetaMes), datasets },
-    plugins: [etiquetasSobreBarras],
+    plugins: [etiquetasSobreBarras((pila, indice) => {
+      const punto = porCodigo.get(pila)?.puntos[indice];
+      return punto ? textoTope(punto.atendidos, punto.cartera, conCartera) : [];
+    })],
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      // Espacio arriba para el número de las barras más altas.
-      layout: { padding: { top: 28 } },
+      // Espacio arriba para el texto de las barras más altas (con cartera puede ir en vertical y es más largo).
+      layout: { padding: { top: conCartera ? 90 : 28 } },
       scales: {
         x: { stacked: true },
         y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }

@@ -2,6 +2,7 @@ import { Route } from '@angular/router';
 import { MainLayoutComponent } from './layout/app-layout/main-layout/main-layout.component';
 import { AuthGuard } from './core/guard/auth.guard';
 import { AdminGuard } from './core/guard/admin.guard';
+import { rutaDeInicio } from './core/guard/inicio';
 import { AuthLayoutComponent } from './layout/app-layout/auth-layout/auth-layout.component';
 import { Page404Component } from './authentication/page404/page404.component';
 
@@ -11,7 +12,13 @@ export const APP_ROUTE: Route[] = [
         component: MainLayoutComponent,
         canActivate: [AuthGuard],
         children: [
-            { path: '', redirectTo: '/ventas', pathMatch: 'full' },
+            { path: '', redirectTo: rutaDeInicio, pathMatch: 'full' },
+            {
+                path: 'dashboard',
+                canActivate: [AdminGuard],
+                loadComponent: () =>
+                    import('./dashboard/dashboard.component').then((m) => m.DashboardComponent)
+            },
             {
                 path: 'mapa',
                 loadComponent: () =>
@@ -38,12 +45,8 @@ export const APP_ROUTE: Route[] = [
                 loadComponent: () =>
                     import('./listas-precio/listas-precio.component').then((m) => m.ListasPrecioComponent)
             },
-            {
-                path: 'metas',
-                canActivate: [AdminGuard],
-                loadComponent: () =>
-                    import('./metas/metas.component').then((m) => m.MetasComponent)
-            },
+            // La pantalla de Metas quedó dentro del dashboard; la dirección antigua lleva ahí.
+            { path: 'metas', redirectTo: 'dashboard', pathMatch: 'full' },
             {
                 path: 'rutas-conduccion',
                 canActivate: [AdminGuard],

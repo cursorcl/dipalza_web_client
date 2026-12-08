@@ -1,5 +1,5 @@
-import { COLOR_MARCA_EJE, estiloLeyenda, graficoDiario, graficoMensual } from './graficos-metas';
-import { TableroMeta } from './models/meta.models';
+import { COLOR_MARCA_EJE, estiloLeyenda, graficoDiario, graficoMensual, graficoVendedores, textoVendedor } from './graficos-metas';
+import { MetaVendedorFila, TableroMeta } from './models/meta.models';
 
 function tablero(parcial: Partial<TableroMeta> = {}): TableroMeta {
   return {
@@ -86,5 +86,51 @@ describe('graficos-metas', () => {
     const etiquetas = config.data.labels as string[];
     expect(etiquetas[0]).toBe('dic 2025');
     expect(etiquetas[1]).toBe('nov 2026');
+  });
+
+  it('graficoDiario_conMeta_lineaDeMetaOcultaHastaQueSeActive', () => {
+    const c = graficoDiario(tablero({ meta: 1000 }));
+    const meta = c.data.datasets.find(d => d.label === 'Meta del mes') as { hidden?: boolean };
+    expect(meta.hidden).toBeTrue();
+  });
+
+  describe('graficoVendedores', () => {
+    const filas: MetaVendedorFila[] = [
+      { codigo: '010', tipo: '0', nombre: 'Jorge', meta: 1000, vendido: 780, avance: 78, cantidadVentas: 41 },
+      { codigo: '011', tipo: '0', nombre: null, meta: null, vendido: 300, avance: null, cantidadVentas: 1 }
+    ];
+
+    it('dosBarrasPorVendedor_metaYVendido', () => {
+      const c = graficoVendedores(filas, () => undefined);
+      expect(c.data.labels).toEqual(['Jorge', '011']);
+      expect(c.data.datasets.map(d => d.label)).toEqual(['Meta', 'Vendido']);
+      expect(c.data.datasets[0].data).toEqual([1000, null]);
+      expect(c.data.datasets[1].data).toEqual([780, 300]);
+    });
+
+    it('textoSobreLasBarras_avanceYCantidadDeVentas', () => {
+      expect(textoVendedor(filas[0])).toEqual(['78,0 %', '41 ventas']);
+      expect(textoVendedor(filas[1])).toEqual(['Sin meta', '1 venta']);
+    });
+
+    it('incluyeElPluginDeTextoYEspacioArriba', () => {
+      const c = graficoVendedores(filas, () => undefined);
+      expect(c.plugins?.map(p => p.id)).toEqual(['textoVendedores']);
+      expect((c.options!.layout!.padding as { top: number }).top).toBeGreaterThan(0);
+    });
+
+    it('clicEnLasBarras_seleccionaAlVendedor', () => {
+      const elegido = jasmine.createSpy('elegido');
+      const c = graficoVendedores(filas, elegido);
+      (c.options!.onClick as unknown as (e: unknown, el: { index: number }[]) => void)({}, [{ index: 1 }]);
+      expect(elegido).toHaveBeenCalledWith(filas[1]);
+    });
+
+    it('clicFueraDeLasBarras_noSelecciona', () => {
+      const elegido = jasmine.createSpy('elegido');
+      const c = graficoVendedores(filas, elegido);
+      (c.options!.onClick as unknown as (e: unknown, el: { index: number }[]) => void)({}, []);
+      expect(elegido).not.toHaveBeenCalled();
+    });
   });
 });

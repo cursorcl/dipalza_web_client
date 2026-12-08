@@ -1,0 +1,126 @@
+.encabezado-dashboard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+
+  .titulo-mes {
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+
+  .selector-mes {
+    width: 12rem;
+  }
+}
+
+// Mismo estilo que las tarjetas de cifras de Metas.
+.tarjeta-cifra {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 140px;
+  padding: 1.25rem 1rem;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+
+  .cifra-icono {
+    position: absolute;
+    top: 0.75rem;
+    right: 1rem;
+    font-size: 1.4rem;
+    opacity: 0.35;
+  }
+
+  .cifra-titulo {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .cifra-valor {
+    font-size: 2.4rem;
+    font-weight: 700;
+  }
+}
+
+.tarjeta-grafico {
+  padding: 1rem;
+  margin-bottom: 0;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.5rem;
+
+  .tarjeta-grafico-titulo {
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+  }
+}
+
+.contenedor-grafico {
+  position: relative;
+  height: 320px;
+}
+
+.encabezado-graficos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+
+  .titulo-graficos {
+    font-weight: 600;
+  }
+
+  .selector-vendedor {
+    min-width: 14rem;
+  }
+}
+
+// Vendido vs Meta: además de la cifra, la meta y la barra de avance dentro de la tarjeta.
+.tarjeta-vendido {
+  .de-meta {
+    color: #fff;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+
+  .fila-avance {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    gap: 0.75rem;
+    margin-top: 0.6rem;
+
+    .progress {
+      flex: 1 1 auto;
+      height: 1rem;
+      border-radius: 0.5rem;
+      // Pista bien oscura bajo la barra de avance: alto contraste sobre el fondo naranjo de la tarjeta.
+      background-color: rgba(0, 0, 0, 0.55);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+
+    // Verde brillante: se distingue de la pista oscura y del naranjo de la tarjeta (el blanco se perdía).
+    .progress-bar {
+      background-color: #4ade80;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+    }
+
+    .porcentaje {
+      color: #fff;
+      font-size: 1.4rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+  }
+}
+
+.cifra-detalle {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
+}

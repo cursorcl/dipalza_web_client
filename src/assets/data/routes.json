@@ -1,6 +1,17 @@
 {
   "routes": [
     {
+      "path": "dashboard",
+      "title": "Dashboard",
+      "iconType": "feather",
+      "icon": "bar-chart-2",
+      "class": "",
+      "groupTitle": false,
+      "badge": "",
+      "badgeClass": "",
+      "submenu": []
+    },
+    {
       "path": "/mapa",
       "title": "MENUITEMS.HOME.TEXT",
       "iconType": "feather",
@@ -82,17 +93,6 @@
       "title": "Hoja de Ruta",
       "iconType": "feather",
       "icon": "map",
-      "class": "",
-      "groupTitle": false,
-      "badge": "",
-      "badgeClass": "",
-      "submenu": []
-    },
-    {
-      "path": "metas",
-      "title": "Metas de Venta",
-      "iconType": "feather",
-      "icon": "target",
       "class": "",
       "groupTitle": false,
       "badge": "",

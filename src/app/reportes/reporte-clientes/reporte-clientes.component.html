@@ -179,6 +179,7 @@
                                 @if (seriesMensual.length) {
                                 <div class="contenedor-grafico">
                                     <canvas baseChart [data]="configMensual.data" [options]="configMensual.options" [type]="'bar'"
+                                        [plugins]="configMensual.plugins ?? []"
                                         aria-label="Clientes atendidos por mes de cada vendedor"
                                         role="img"></canvas>
                                 </div>
@@ -191,13 +192,11 @@
                     </li>
                 </ul>
                 <ng-template #leyendaColores>
-                    <ul class="list-unstyled mb-2 leyenda-colores">
+                    <ul class="list-unstyled mb-0 leyenda-colores">
                         @for (item of itemsLeyenda; track item.codigo) {
                         <li><span class="muestra-color" [style.background-color]="item.color"></span>{{ item.nombre }}</li>
                         }
                     </ul>
-                    <small class="text-muted">Cada barra son los clientes distintos atendidos por el vendedor en el mes.
-                        Con "Mostrar cartera", la parte translúcida es el resto de su cartera (sin atender).</small>
                 </ng-template>
                 <div [ngbNavOutlet]="nav"></div>
             </div>

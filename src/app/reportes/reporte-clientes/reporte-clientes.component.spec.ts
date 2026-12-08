@@ -301,7 +301,7 @@ describe('ReporteClientesComponent', () => {
       expect(popover.textContent).toContain('05 · Ana Soto');
       expect(popover.textContent).toContain('03 · Juan Pérez');
       expect(popover.textContent).toContain('099 · Inactivo');
-      expect(popover.textContent).toContain('clientes distintos atendidos');
+      expect(popover.querySelector('small')).toBeNull();
       expect(popover.querySelectorAll('.muestra-color').length).toBe(3);
       expect((popover.querySelectorAll('.muestra-color')[1] as HTMLElement).style.backgroundColor).toBe('rgb(17, 34, 51)');
     });

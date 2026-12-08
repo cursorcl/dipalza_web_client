@@ -1,4 +1,4 @@
-import { conAtendidos, etiquetaMes, etiquetaTooltip, graficoMensual, sinAtender, transparentar } from './grafico-mensual';
+import { conAtendidos, etiquetasSobreBarras, topesDeBarras, etiquetaMes, etiquetaTooltip, graficoMensual, sinAtender, transparentar } from './grafico-mensual';
 import { SerieMensualVendedor } from './models/reporte-clientes.models';
 
 const series: SerieMensualVendedor[] = [
@@ -102,5 +102,31 @@ describe('sinAtender y transparentar', () => {
     expect(transparentar('#112233')).toBe('#1122334d');
     expect(transparentar('hsl(36, 70%, 50%)')).toBe('hsla(36, 70%, 50%, 0.3)');
     expect(transparentar('red')).toBe('red');
+  });
+});
+
+describe('números sobre las barras', () => {
+  it('elGraficoIncluyeElPluginYEspacioArriba', () => {
+    const c = graficoMensual(series, colorDe);
+    expect(c.plugins).toContain(etiquetasSobreBarras);
+    expect((c.options!.layout!.padding as any).top).toBeGreaterThan(0);
+  });
+
+  it('sinCartera_elTopeEsLosAtendidosYOmiteLosCeros', () => {
+    const ds = graficoMensual(series, colorDe).data.datasets as any[];
+    const topes = topesDeBarras(ds, () => true);
+    expect(topes.map(t => [t.pila, t.indice, t.total])).toEqual([['005', 0, 12], ['005', 1, 15], ['010', 1, 3]]);
+  });
+
+  it('conCartera_elTopeEsLaCarteraYSinFotoQuedaLosAtendidos', () => {
+    const ds = graficoMensual(series, colorDe, true).data.datasets as any[];
+    const topes = topesDeBarras(ds, () => true);
+    expect(topes.map(t => [t.pila, t.indice, t.total])).toEqual([['005', 0, 40], ['005', 1, 15], ['010', 0, 9], ['010', 1, 10]]);
+  });
+
+  it('noSumaLosDatasetsOcultos', () => {
+    const ds = graficoMensual(series, colorDe, true).data.datasets as any[];
+    const topes = topesDeBarras(ds, i => i % 2 === 0);
+    expect(topes.find(t => t.pila === '005' && t.indice === 0)?.total).toBe(12);
   });
 });

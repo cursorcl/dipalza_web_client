@@ -23,6 +23,7 @@ import { etiquetaDistancia, grupoLejos } from './distancia-venta';
 import { TerritorioService } from './territorio.service';
 import { comunasDelTerritorio, contornoExterior } from './capa-territorio';
 import { CapaTerritorio } from './capa-territorio-mapa';
+import { guardarVistaMapa, leerVistaMapa } from './vista-mapa';
 
 type VistaMapa = 'recorrido' | 'ventas' | 'ambos';
 const muestraRecorrido = (v: VistaMapa) => v !== 'ventas';
@@ -102,6 +103,7 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     this.map.addLayer(this.historialLayer);
     this.territorio = new CapaTerritorio(this.map, codigo => this.nombreVendedor(codigo),
       codigo => colorVendedor(this.padronVendedores, codigo, '0'));
+    this.ponerVistaInicial();
     this.loadInitialPositions();
     this.cargarPadronVendedores();
     this.wsPosicionService.connect();
@@ -123,6 +125,41 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
       this.actualizarListaVendedores();
     }, 1000);
 
+  }
+
+  /**
+   * Con una vista guardada el mapa parte donde el usuario lo dejó; la primera vez (sin vista guardada)
+   * encuadra el territorio. Desde ahí cada movimiento o zoom se guarda para la próxima visita.
+   */
+  private ponerVistaInicial(): void {
+    const guardada = leerVistaMapa();
+    if (guardada) {
+      this.map.setView([guardada.lat, guardada.lng], guardada.zoom);
+      this.guardarVistaAlMover();
+    } else {
+      this.encuadrarTerritorio();
+    }
+  }
+
+  private guardarVistaAlMover(): void {
+    this.map.on('moveend', () => guardarVistaMapa(this.map));
+  }
+
+  /** Encuadra las comunas del territorio (sin activar la capa); si no hay o falla, queda la vista por defecto. */
+  private encuadrarTerritorio(): void {
+    forkJoin({ geo: this.territorioService.comunas(), dto: this.territorioService.obtener() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ geo, dto }) => {
+          const comunas = comunasDelTerritorio(geo, dto);
+          // Se escucha antes de encuadrar para que el encuadre mismo quede guardado.
+          this.guardarVistaAlMover();
+          if (comunas.length > 0) {
+            this.map.fitBounds(L.geoJSON(comunas.map(c => c.feature)).getBounds(), { padding: [20, 20] });
+          }
+        },
+        error: () => this.guardarVistaAlMover()
+      });
   }
 
   /**
@@ -318,23 +355,11 @@ export class MapaComponent implements AfterViewInit, OnDestroy {
     this.positionService.getActualPositions()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((posiciones: PosicionDTO[]) => {
+        // No mueve el mapa: la vista inicial la decide ponerVistaInicial().
         posiciones.forEach(posicion => {
           this.updatePositionOnMap(posicion)
         });
-
-        const bounds = this.getBoundarys();
-        if (bounds.isValid()) {
-          this.map.fitBounds(bounds);
-        }
       });
-  }
-
-  private getBoundarys(): L.LatLngBounds {
-    const bounds = L.latLngBounds([]);
-    this.markers.forEach(marker => {
-      bounds.extend(marker.getLatLng());
-    });
-    return bounds;
   }
 
   /** `aaaa-mm-dd` → `dd/mm/aaaa`, para la leyenda de lo que se está viendo. */

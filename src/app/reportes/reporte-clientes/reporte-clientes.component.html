@@ -143,7 +143,7 @@
                         <ng-template ngbNavContent>
                             <div class="row mt-3">
                                 <div class="col-md-2 form-group">
-                                    <label for="mensualRango" class="col-form-label">Rango</label>
+                                    <label for="mensualRango" class="col-form-label">Mostrar</label>
                                     <select id="mensualRango" name="mensualRango" class="form-control"
                                         [(ngModel)]="meses" (ngModelChange)="alCambiarMensual()">
                                         @for (n of opcionesMeses; track n) {
@@ -177,7 +177,7 @@
                                 </button>
                                 @if (configMensual) {
                                 @if (seriesMensual.length) {
-                                <div class="contenedor-grafico">
+                                <div #contenedorGrafico class="contenedor-grafico" [style.height.px]="altoGrafico">
                                     <canvas baseChart [data]="configMensual.data" [options]="configMensual.options" [type]="'bar'"
                                         [plugins]="configMensual.plugins ?? []"
                                         aria-label="Clientes atendidos por mes de cada vendedor"

@@ -40,7 +40,7 @@
 
 .contenedor-grafico {
   position: relative;
-  height: 420px;
+  /* El alto lo fija el componente según el espacio disponible en la ventana. */
 }
 
 .zona-grafico {

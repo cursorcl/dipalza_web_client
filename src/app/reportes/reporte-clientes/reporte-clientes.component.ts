@@ -1,4 +1,4 @@
-import { Component, DestroyRef, HostListener, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -20,6 +20,9 @@ import { GrupoVendedorMes, agruparPorVendedor, etiquetaVendedor, filasMes, forma
 
 const DEBOUNCE_CLIENTE_MS = 400;
 const MESES_POR_DEFECTO = 12;
+/** Alto mínimo del gráfico mensual y espacio que se deja bajo él (relleno de la tarjeta y de la página). */
+const ALTO_MINIMO_GRAFICO = 320;
+const MARGEN_INFERIOR_GRAFICO = 48;
 
 /** Un vendedor en la leyenda de colores (i). */
 export interface ItemLeyenda {
@@ -47,6 +50,10 @@ export class ReporteClientesComponent implements OnInit {
   /** Estado de la pestaña 2 (vive aquí porque ngbNav destruye el contenido oculto). */
   meses = MESES_POR_DEFECTO;
   readonly opcionesMeses = [3, 6, 12, 18, 24];
+  /** Alto en px del gráfico: desde donde empieza hasta el fondo de la ventana. */
+  altoGrafico = ALTO_MINIMO_GRAFICO;
+  private contenedorGrafico?: ElementRef<HTMLElement>;
+
   /** Apila sobre los atendidos el resto de la cartera de cada vendedor. */
   mostrarCartera = false;
   seriesMensual: SerieMensualVendedor[] = [];
@@ -221,9 +228,29 @@ export class ReporteClientesComponent implements OnInit {
     tabla.rowDetail.toggleExpandRow(fila);
   }
 
+  /** Aparece y desaparece con la pestaña y con los datos; al aparecer se ajusta al alto disponible. */
+  @ViewChild('contenedorGrafico')
+  set contenedor(el: ElementRef<HTMLElement> | undefined) {
+    this.contenedorGrafico = el;
+    if (el) {
+      // Fuera del ciclo de detección actual, para no cambiar un binding ya evaluado.
+      setTimeout(() => this.ajustarAltoGrafico());
+    }
+  }
+
+  ajustarAltoGrafico(): void {
+    const el = this.contenedorGrafico?.nativeElement;
+    if (!el) {
+      return;
+    }
+    const disponible = window.innerHeight - el.getBoundingClientRect().top - MARGEN_INFERIOR_GRAFICO;
+    this.altoGrafico = Math.max(ALTO_MINIMO_GRAFICO, Math.floor(disponible));
+  }
+
   @HostListener('window:resize')
   alCambiarTamano(): void {
     this.scrollBarHorizontal = window.innerWidth < 1200;
+    this.ajustarAltoGrafico();
   }
 }
 

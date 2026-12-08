@@ -340,6 +340,16 @@ describe('ReporteClientesComponent', () => {
       expect(c.configMensual?.data.datasets.length).toBe(6);
     });
 
+    it('elGraficoOcupaElAltoDisponibleConUnMinimo', fakeAsync(() => {
+      const c = crearConSeries();
+      tick();
+      fixture.detectChanges();
+      const cont = fixture.nativeElement.querySelector('.contenedor-grafico') as HTMLElement;
+      const esperado = Math.max(320, Math.floor(window.innerHeight - cont.getBoundingClientRect().top - 48));
+      expect(c.altoGrafico).toBe(esperado);
+      expect(cont.style.height).toBe(`${esperado}px`);
+    }));
+
     it('sinSeries_laLeyendaUsaElPadron', () => {
       const c = crearConSeries([]);
       expect(c.itemsLeyenda.map(i => i.nombre)).toEqual(['05 · Ana Soto', '03 · Juan Pérez']);

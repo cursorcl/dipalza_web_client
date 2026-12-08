@@ -145,7 +145,40 @@
                     <li [ngbNavItem]="2">
                         <button ngbNavLink type="button">Evolución semanal</button>
                         <ng-template ngbNavContent>
-                            <p class="text-muted mt-3">Próximamente.</p>
+                            <div class="row mt-3">
+                                <div class="col-md-4 form-group">
+                                    <label for="semanalVendedor" class="col-form-label">Vendedor</label>
+                                    <select id="semanalVendedor" name="semanalVendedor" class="form-control"
+                                        [(ngModel)]="vendedorSemanal" (ngModelChange)="alCambiarSemanal()">
+                                        <option value="">Todos los vendedores</option>
+                                        @for (v of vendedores; track v.codigo) {
+                                        <option [value]="v.codigo">{{ v.codigo }} · {{ v.nombre }}</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-2 form-group">
+                                    <label for="semanalRango" class="col-form-label">Rango</label>
+                                    <select id="semanalRango" name="semanalRango" class="form-control"
+                                        [(ngModel)]="semanas" (ngModelChange)="alCambiarSemanal()">
+                                        @for (n of opcionesSemanas; track n) {
+                                        <option [ngValue]="n">{{ n }} semanas</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            @if (errorSemanal) {
+                            <div class="alert alert-danger" role="alert">{{ errorSemanal }}</div>
+                            }
+                            @if (cargandoSemanal) {
+                            <p class="text-muted" role="status">Cargando…</p>
+                            }
+                            @if (configSemanal) {
+                            <div class="contenedor-grafico">
+                                <canvas baseChart [data]="configSemanal.data" [options]="configSemanal.options" [type]="'line'"
+                                    [attr.aria-label]="'Clientes en cartera y atendidos por semana de ' + (vendedorSemanal || 'todos los vendedores')"
+                                    role="img"></canvas>
+                            </div>
+                            }
                         </ng-template>
                     </li>
                 </ul>

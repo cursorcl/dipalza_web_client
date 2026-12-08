@@ -2,6 +2,8 @@ import { Component, DestroyRef, HostListener, OnInit, inject } from '@angular/co
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { ChartConfiguration } from 'chart.js';
+import { BaseChartDirective } from 'ng2-charts';
 import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
 import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
@@ -11,13 +13,15 @@ import { RutaConduccion, RutasConduccionService } from 'app/rutas-conduccion/rut
 import { formatearPesos } from 'app/metas/formato-metas';
 import { ReporteClientesService } from '../reporte-clientes.service';
 import { ClienteMes, ReporteClientesMes } from '../models/reporte-clientes.models';
+import { graficoSemanal } from '../grafico-semanal';
 import { GrupoVendedorMes, agruparPorVendedor, filasMes, formatearFecha } from '../agrupar-reporte';
 
 const DEBOUNCE_CLIENTE_MS = 400;
+const SEMANAS_POR_DEFECTO = 12;
 
 @Component({
   selector: 'app-reporte-clientes',
-  imports: [RouterLink, FormsModule, NgbNavModule, NgxDatatableModule],
+  imports: [RouterLink, FormsModule, NgbNavModule, NgxDatatableModule, BaseChartDirective],
   templateUrl: './reporte-clientes.component.html',
   styleUrl: './reporte-clientes.component.scss'
 })
@@ -31,6 +35,14 @@ export class ReporteClientesComponent implements OnInit {
   /** Texto visible del filtro cliente (el filtro enviado, `cliente`, se actualiza tras el debounce). */
   textoCliente = '';
   textoBusqueda = '';
+
+  /** Estado de la pestaña 2 (vive aquí porque ngbNav destruye el contenido oculto). */
+  vendedorSemanal = '';
+  semanas = SEMANAS_POR_DEFECTO;
+  readonly opcionesSemanas = [12, 26, 52];
+  configSemanal: ChartConfiguration<'line'> | null = null;
+  cargandoSemanal = true;
+  errorSemanal: string | null = null;
 
   vendedores: VendedorDTO[] = [];
   rutas: RutaConduccion[] = [];
@@ -53,6 +65,7 @@ export class ReporteClientesComponent implements OnInit {
 
   private carga$ = new Subject<void>();
   private cliente$ = new Subject<string>();
+  private semanal$ = new Subject<void>();
 
   constructor() {
     // switchMap descarta la respuesta anterior si llega una carga nueva.
@@ -73,6 +86,23 @@ export class ReporteClientesComponent implements OnInit {
         this.aplicarBusqueda();
       });
 
+    this.semanal$
+      .pipe(
+        tap(() => { this.cargandoSemanal = true; this.errorSemanal = null; }),
+        switchMap(() => {
+          const [desde, hasta] = rangoSemanas(this.semanas);
+          return this.servicio.semanal(desde, hasta, this.vendedorSemanal || undefined).pipe(catchError(() => {
+            this.errorSemanal = 'No se pudo cargar la evolución semanal.';
+            return of(null);
+          }));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(puntos => {
+        this.configSemanal = puntos ? graficoSemanal(puntos) : null;
+        this.cargandoSemanal = false;
+      });
+
     this.cliente$
       .pipe(debounceTime(DEBOUNCE_CLIENTE_MS), takeUntilDestroyed(this.destroyRef))
       .subscribe(texto => {
@@ -89,10 +119,15 @@ export class ReporteClientesComponent implements OnInit {
       .pipe(catchError(() => of([] as RutaConduccion[])), takeUntilDestroyed(this.destroyRef))
       .subscribe(r => this.rutas = r);
     this.carga$.next();
+    this.semanal$.next();
   }
 
   alCambiarFiltro(): void {
     this.carga$.next();
+  }
+
+  alCambiarSemanal(): void {
+    this.semanal$.next();
   }
 
   alEscribirCliente(texto: string): void {
@@ -130,4 +165,18 @@ export class ReporteClientesComponent implements OnInit {
 function mesActual(): string {
   const hoy = new Date();
   return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function iso(fecha: Date): string {
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+}
+
+/** [desde, hasta] en 'yyyy-MM-dd': termina en el lunes de la semana actual (hora local) y abarca `semanas` semanas. */
+function rangoSemanas(semanas: number): [string, string] {
+  const hoy = new Date();
+  const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7));
+  const inicio = new Date(lunes);
+  inicio.setDate(inicio.getDate() - (semanas - 1) * 7);
+  return [iso(inicio), iso(lunes)];
 }

@@ -4,8 +4,8 @@ import { formatearPesos, tieneMeta } from './formato-metas';
 import { TableroMeta } from './models/meta.models';
 
 const LOCALE = 'es-CL';
-const COLOR_VENDIDO = 'rgba(13, 110, 253, 0.55)';
-const COLOR_LINEA = '#198754';
+export const COLOR_VENDIDO = 'rgba(13, 110, 253, 0.55)';
+export const COLOR_LINEA = '#198754';
 const COLOR_META = '#dc3545';
 export const COLOR_MARCA_EJE = '#6c757d';
 const COLOR_META_BARRA = 'rgba(220, 53, 69, 0.45)';

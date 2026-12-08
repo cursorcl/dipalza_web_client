@@ -1,4 +1,4 @@
-import { conAtendidos, etiquetaMes, graficoMensual } from './grafico-mensual';
+import { conAtendidos, etiquetaMes, etiquetaTooltip, graficoMensual } from './grafico-mensual';
 import { SerieMensualVendedor } from './models/reporte-clientes.models';
 
 const series: SerieMensualVendedor[] = [
@@ -53,5 +53,17 @@ describe('conAtendidos', () => {
       codigoVendedor: '003', tipoVendedor: '0', nombreVendedor: 'Oficina', puntos: [{ mes: '2026-12', cartera: 48, atendidos: 0 }]
     };
     expect(conAtendidos([...series, soloCartera]).map(s => s.codigoVendedor)).toEqual(['005', '010']);
+  });
+});
+
+describe('tooltip de la barra', () => {
+  it('muestraAtendidosYCarteraDelMes', () => {
+    const label = (graficoMensual(series, colorDe).options!.plugins!.tooltip!.callbacks as any).label;
+    expect(label({ dataset: { label: '005 · Ana' }, parsed: { y: 12 }, datasetIndex: 0, dataIndex: 0 }))
+      .toEqual(['005 · Ana', 'Atendidos: 12', 'Cartera: 40 clientes']);
+  });
+
+  it('mesSinFoto_diceSinRegistro', () => {
+    expect(etiquetaTooltip('005 · Ana', 15, null)).toEqual(['005 · Ana', 'Atendidos: 15', 'Cartera: sin registro']);
   });
 });

@@ -15,6 +15,11 @@ export function nombreSerie(s: SerieMensualVendedor): string {
   return nombre ? `${s.codigoVendedor} · ${nombre}` : s.codigoVendedor;
 }
 
+/** Texto al pasar sobre una barra: atendidos y la cartera de clientes asociados del mes. */
+export function etiquetaTooltip(nombre: string, atendidos: number, cartera: number | null): string[] {
+  return [`${nombre}`, `Atendidos: ${atendidos}`, cartera === null ? 'Cartera: sin registro' : `Cartera: ${cartera} clientes`];
+}
+
 /** Vendedores con al menos un cliente atendido en el rango (los demás no aportan barras). */
 export function conAtendidos(series: SerieMensualVendedor[]): SerieMensualVendedor[] {
   return series.filter(s => s.puntos.some(p => p.atendidos > 0));
@@ -46,7 +51,8 @@ export function graficoMensual(series: SerieMensualVendedor[], colorDe: (s: Seri
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (c) => `${c.dataset.label}: ${c.parsed.y} atendidos`
+            label: (c) => etiquetaTooltip(c.dataset.label ?? '', c.parsed.y ?? 0,
+              series[c.datasetIndex]?.puntos[c.dataIndex]?.cartera ?? null)
           }
         }
       }

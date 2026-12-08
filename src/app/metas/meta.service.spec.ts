@@ -52,6 +52,13 @@ describe('MetaService', () => {
     expect(recibido).toEqual(tableroMeta);
   });
 
+  it('conMes_loEnviaComoParametro', () => {
+    service.tableroEquipo('2026-10').subscribe();
+    httpMock.expectOne(`${environment.apiUrl}/admin/metas?mes=2026-10`).flush({ equipo: tableroMeta, vendedores: [] });
+    service.tableroVendedor('010', '0', '2026-10').subscribe();
+    httpMock.expectOne(`${environment.apiUrl}/admin/metas/vendedor/010/0?mes=2026-10`).flush(tableroMeta);
+  });
+
   it('tableroVendedor_codificaCaracteresEspeciales', () => {
     service.tableroVendedor('a/b', 'x y').subscribe();
     const req = httpMock.expectOne(`${environment.apiUrl}/admin/metas/vendedor/a%2Fb/x%20y`);

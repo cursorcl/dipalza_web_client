@@ -195,7 +195,7 @@ describe('ReporteClientesComponent', () => {
     const series: SerieMensualVendedor[] = [
       { codigoVendedor: '05', tipoVendedor: 'V', nombreVendedor: 'Ana Soto', puntos: [{ mes: '2026-12', cartera: 10, atendidos: 4 }] },
       { codigoVendedor: '03', tipoVendedor: 'V', nombreVendedor: 'Juan Pérez', puntos: [{ mes: '2026-12', cartera: null, atendidos: 2 }] },
-      { codigoVendedor: '099', tipoVendedor: '0', nombreVendedor: 'Inactivo', puntos: [{ mes: '2026-12', cartera: 3, atendidos: 0 }] }
+      { codigoVendedor: '099', tipoVendedor: '0', nombreVendedor: 'Inactivo', puntos: [{ mes: '2026-12', cartera: 3, atendidos: 1 }] }
     ];
 
     function crearConSeries(respuesta: SerieMensualVendedor[] = series) {
@@ -240,18 +240,19 @@ describe('ReporteClientesComponent', () => {
       }
     });
 
-    it('dosLineasPorVendedorConSuColor', () => {
+    it('unaSerieDeBarrasPorVendedorConAtendidosEnSuColor', () => {
       const c = crearConSeries();
-      expect(c.configMensual?.data.datasets.length).toBe(6);
-      expect(color(c, 0)).toBe(colorVendedor(dosVendedores, '05', 'V'));
-      expect(color(c, 2)).toBe('#112233');
-      expect(color(c, 3)).toBe('#112233');
+      expect(c.configMensual?.type).toBe('bar');
+      expect(c.configMensual?.data.datasets.length).toBe(3);
+      expect(c.seriesMensual.map(s => s.codigoVendedor)).toEqual(['05', '03', '099']);
+      expect((c.configMensual!.data.datasets[0] as any).backgroundColor).toBe(colorVendedor(dosVendedores, '05', 'V'));
+      expect((c.configMensual!.data.datasets[1] as any).backgroundColor).toBe('#112233');
       expect(fixture.nativeElement.querySelector('canvas')).not.toBeNull();
     });
 
     it('vendedorQueNoEstaEnElPadron_usaElColorAutomatico', () => {
       const c = crearConSeries();
-      expect(color(c, 4)).toBe(colorVendedor(dosVendedores, '099', '0'));
+      expect(color(c, 2)).toBe(colorVendedor(dosVendedores, '099', '0'));
     });
 
     it('alVolverALaPestana_conservaElRango', () => {
@@ -269,7 +270,7 @@ describe('ReporteClientesComponent', () => {
     it('sinSeries_muestraMensajeYNoGrafico', () => {
       crearConSeries([]);
       expect(fixture.nativeElement.querySelector('canvas')).toBeNull();
-      expect(texto()).toContain('Sin ventas ni cartera en el rango.');
+      expect(texto()).toContain('Sin clientes atendidos en el rango.');
     });
 
     it('elIconoInfo_existeAunqueFalleLaCarga', () => {
@@ -294,10 +295,16 @@ describe('ReporteClientesComponent', () => {
       expect(popover.textContent).toContain('05 · Ana Soto');
       expect(popover.textContent).toContain('03 · Juan Pérez');
       expect(popover.textContent).toContain('099 · Inactivo');
-      expect(popover.textContent).toContain('continua');
-      expect(popover.textContent).toContain('punteada');
+      expect(popover.textContent).toContain('clientes distintos atendidos');
       expect(popover.querySelectorAll('.muestra-color').length).toBe(3);
       expect((popover.querySelectorAll('.muestra-color')[1] as HTMLElement).style.backgroundColor).toBe('rgb(17, 34, 51)');
+    });
+
+    it('vendedoresSinAtendidos_noAparecenNiEnElGraficoNiEnLaLeyenda', () => {
+      const c = crearConSeries([...series,
+        { codigoVendedor: '003', tipoVendedor: '0', nombreVendedor: 'Oficina', puntos: [{ mes: '2026-12', cartera: 48, atendidos: 0 }] }]);
+      expect(c.configMensual?.data.datasets.length).toBe(3);
+      expect(c.itemsLeyenda.map(i => i.codigo)).not.toContain('003');
     });
 
     it('sinSeries_laLeyendaUsaElPadron', () => {

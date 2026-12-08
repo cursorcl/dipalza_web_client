@@ -168,12 +168,12 @@
                                 @if (configMensual) {
                                 @if (seriesMensual.length) {
                                 <div class="contenedor-grafico">
-                                    <canvas baseChart [data]="configMensual.data" [options]="configMensual.options" [type]="'line'"
-                                        aria-label="Clientes atendidos y en cartera por mes de cada vendedor"
+                                    <canvas baseChart [data]="configMensual.data" [options]="configMensual.options" [type]="'bar'"
+                                        aria-label="Clientes atendidos por mes de cada vendedor"
                                         role="img"></canvas>
                                 </div>
                                 } @else if (!cargandoMensual) {
-                                <p class="text-muted">Sin ventas ni cartera en el rango.</p>
+                                <p class="text-muted">Sin clientes atendidos en el rango.</p>
                                 }
                                 }
                             </div>
@@ -186,8 +186,7 @@
                         <li><span class="muestra-color" [style.background-color]="item.color"></span>{{ item.nombre }}</li>
                         }
                     </ul>
-                    <small class="text-muted">Atendidos: línea continua. Cartera: línea punteada.<br>
-                        Clic en un vendedor de la leyenda del gráfico para ocultar o mostrar sus líneas.</small>
+                    <small class="text-muted">Cada barra son los clientes distintos atendidos por el vendedor en el mes.</small>
                 </ng-template>
                 <div [ngbNavOutlet]="nav"></div>
             </div>

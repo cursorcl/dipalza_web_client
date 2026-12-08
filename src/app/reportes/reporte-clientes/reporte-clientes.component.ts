@@ -14,7 +14,7 @@ import { formatearPesos } from 'app/metas/formato-metas';
 import { ReporteClientesService } from '../reporte-clientes.service';
 import { ClienteMes, ReporteClientesMes, SerieMensualVendedor } from '../models/reporte-clientes.models';
 import { colorVendedor } from 'app/mapa/vendor-color';
-import { graficoMensual, nombreSerie } from '../grafico-mensual';
+import { conAtendidos, graficoMensual, nombreSerie } from '../grafico-mensual';
 import { generarPdfReporteClientes } from '../documento-reporte-clientes';
 import { GrupoVendedorMes, agruparPorVendedor, etiquetaVendedor, filasMes, formatearFecha, vendedoresUnicos } from '../agrupar-reporte';
 
@@ -48,7 +48,7 @@ export class ReporteClientesComponent implements OnInit {
   meses = MESES_POR_DEFECTO;
   readonly opcionesMeses = [6, 12, 24];
   seriesMensual: SerieMensualVendedor[] = [];
-  configMensual: ChartConfiguration<'line'> | null = null;
+  configMensual: ChartConfiguration<'bar'> | null = null;
   cargandoMensual = true;
   errorMensual: string | null = null;
 
@@ -114,8 +114,8 @@ export class ReporteClientesComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(series => {
-        this.seriesMensual = series ?? [];
-        this.configMensual = series ? graficoMensual(series, s => this.colorSerie(s)) : null;
+        this.seriesMensual = conAtendidos(series ?? []);
+        this.configMensual = series ? graficoMensual(this.seriesMensual, s => this.colorSerie(s)) : null;
         this.cargandoMensual = false;
       });
 

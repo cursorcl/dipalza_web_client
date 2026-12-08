@@ -1,5 +1,4 @@
-import { Chart } from 'chart.js';
-import { alternarVendedor, etiquetaMes, graficoMensual } from './grafico-mensual';
+import { conAtendidos, etiquetaMes, graficoMensual } from './grafico-mensual';
 import { SerieMensualVendedor } from './models/reporte-clientes.models';
 
 const series: SerieMensualVendedor[] = [
@@ -16,27 +15,19 @@ const colores: Record<string, string> = { '005': '#ff0000', '010': '#00ff00' };
 const colorDe = (s: SerieMensualVendedor) => colores[s.codigoVendedor];
 
 describe('graficoMensual', () => {
-  it('dosLineasPorVendedor_atendidosYCarteraEnSuColor', () => {
+  it('unaSerieDeBarrasPorVendedorConSusAtendidosYSuColor', () => {
     const c = graficoMensual(series, colorDe);
     const ds = c.data.datasets as any[];
-    expect(c.type).toBe('line');
-    expect(ds.map(d => d.label)).toEqual(['005 · Ana', '005 · Ana (cartera)', '010', '010 (cartera)']);
+    expect(c.type).toBe('bar');
+    expect(ds.map(d => d.label)).toEqual(['005 · Ana', '010']);
     expect(ds[0].data).toEqual([12, 15]);
-    expect(ds[1].data).toEqual([40, null]);
-    expect(ds[0].borderColor).toBe('#ff0000');
-    expect(ds[1].borderColor).toBe('#ff0000');
-    expect(ds[2].borderColor).toBe('#00ff00');
+    expect(ds[1].data).toEqual([0, 3]);
+    expect(ds[0].backgroundColor).toBe('#ff0000');
+    expect(ds[1].backgroundColor).toBe('#00ff00');
   });
 
-  it('atendidosContinuaYCarteraPunteada', () => {
-    const ds = graficoMensual(series, colorDe).data.datasets as any[];
-    expect(ds[0].borderDash).toBeUndefined();
-    expect(ds[1].borderDash).toEqual([6, 4]);
-  });
-
-  it('mesSinFoto_dejaHueco', () => {
-    const ds = graficoMensual(series, colorDe).data.datasets as any[];
-    expect(ds.every(d => d.spanGaps === false)).toBeTrue();
+  it('sinLeyendaEnElGrafico', () => {
+    expect(graficoMensual(series, colorDe).options!.plugins!.legend!.display).toBeFalse();
   });
 
   it('etiquetasMesAnioEnEsCl', () => {
@@ -44,14 +35,7 @@ describe('graficoMensual', () => {
     expect(etiquetaMes('2026-12')).toMatch(/^dic-26$/);
   });
 
-  it('laLeyendaMuestraSoloUnItemPorVendedor', () => {
-    const filtro = (graficoMensual(series, colorDe).options!.plugins!.legend!.labels as any).filter;
-    expect(filtro({ datasetIndex: 0 })).toBeTrue();
-    expect(filtro({ datasetIndex: 1 })).toBeFalse();
-    expect(filtro({ datasetIndex: 2 })).toBeTrue();
-  });
-
-  it('sinSeries_noTieneEtiquetasNiLineas', () => {
+  it('sinSeries_noTieneEtiquetasNiBarras', () => {
     const c = graficoMensual([], colorDe);
     expect(c.data.labels).toEqual([]);
     expect(c.data.datasets).toEqual([]);
@@ -63,17 +47,11 @@ describe('graficoMensual', () => {
   });
 });
 
-describe('alternarVendedor', () => {
-  it('ocultaYMuestraLasDosLineasDelVendedor', () => {
-    const visibles = [true, true, true, true];
-    const chart = jasmine.createSpyObj<Chart>('Chart', ['isDatasetVisible', 'setDatasetVisibility', 'update']);
-    chart.isDatasetVisible.and.callFake((i: number) => visibles[i]);
-    chart.setDatasetVisibility.and.callFake((i: number, v: boolean) => { visibles[i] = v; });
-
-    alternarVendedor(chart, 2);
-    expect(visibles).toEqual([true, true, false, false]);
-    alternarVendedor(chart, 2);
-    expect(visibles).toEqual([true, true, true, true]);
-    expect(chart.update).toHaveBeenCalledTimes(2);
+describe('conAtendidos', () => {
+  it('descartaVendedoresSinAtendidosEnElRango', () => {
+    const soloCartera: SerieMensualVendedor = {
+      codigoVendedor: '003', tipoVendedor: '0', nombreVendedor: 'Oficina', puntos: [{ mes: '2026-12', cartera: 48, atendidos: 0 }]
+    };
+    expect(conAtendidos([...series, soloCartera]).map(s => s.codigoVendedor)).toEqual(['005', '010']);
   });
 });

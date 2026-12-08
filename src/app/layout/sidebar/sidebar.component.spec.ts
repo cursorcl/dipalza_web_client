@@ -17,6 +17,7 @@ describe('SidebarComponent', () => {
   let authServiceSpy: jasmine.SpyObj<Partial<AuthService>>;
 
   const routes: RouteInfo[] = [
+    { path: 'dashboard', title: 'Dashboard', iconType: 'feather', icon: 'bar-chart-2', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'ventas', title: 'Ventas', iconType: 'feather', icon: 'home', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'usuarios', title: 'Gestionar Usuarios', iconType: 'feather', icon: 'users', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'metas', title: 'Metas de Venta', iconType: 'feather', icon: 'target', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
@@ -70,6 +71,14 @@ describe('SidebarComponent', () => {
     setup(false);
     expect(component.sidebarItems.some(r => r.path === 'usuarios')).toBeFalse();
     expect(component.sidebarItems.some(r => r.path === 'ventas')).toBeTrue();
+  });
+
+  it('dashboard_soloParaAdmin', () => {
+    setup(true);
+    expect(component.sidebarItems.some(r => r.path === 'dashboard')).toBeTrue();
+    TestBed.resetTestingModule();
+    setup(false);
+    expect(component.sidebarItems.some(r => r.path === 'dashboard')).toBeFalse();
   });
 
   it('incluye "Metas de Venta" cuando el usuario es admin', () => {

@@ -32,7 +32,7 @@
             <div class="col-md-6 col-xl-3">
                 <div id="tarjetaVendido" class="card h-100 tarjeta-cifra tarjeta-vendido l-bg-orange">
                     <i class="fas fa-bullseye cifra-icono" aria-hidden="true"></i>
-                    <div class="cifra-titulo">Vendido vs meta</div>
+                    <div class="cifra-titulo">Vendido vs Meta</div>
                     <div class="cifra-valor">{{ formatearPesos(d.vendido) }}</div>
                     @if (tieneMeta(d.meta) && d.avance !== null) {
                     <div class="de-meta">de {{ formatearPesos(d.meta) }}</div>

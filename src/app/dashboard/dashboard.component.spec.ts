@@ -103,7 +103,7 @@ describe('DashboardComponent', () => {
     crear();
     const tarjetas = Array.from(fixture.nativeElement.querySelectorAll('.fila-indicadores .card')) as HTMLElement[];
     expect(tarjetas.map(t => t.id)).toEqual(['tarjetaVendido', 'tarjetaFacturas', 'tarjetaClientes', 'tarjetaFaltantes']);
-    expect(tarjetas[0].textContent).toContain('Vendido vs meta');
+    expect(tarjetas[0].textContent).toContain('Vendido vs Meta');
   });
 
   it('tarjetaFaltantes_ventaPerdidaCumplimientoYLineas', () => {
@@ -129,6 +129,13 @@ describe('DashboardComponent', () => {
     expect(getComputedStyle(pct).color).toBe('rgb(255, 255, 255)');
     expect(parseFloat(getComputedStyle(pct).fontSize)).toBeGreaterThanOrEqual(20);
     expect(getComputedStyle(q('#tarjetaVendido .progress')!).height).not.toBe('0px');
+    // Pista bien oscura bajo la barra blanca, para que el avance se distinga sobre el naranjo.
+    expect(getComputedStyle(q('#tarjetaVendido .progress')!).backgroundColor).toBe('rgba(0, 0, 0, 0.55)');
+  });
+
+  it('laMetaSeVeMasGrandeQueElTextoNormal', () => {
+    crear();
+    expect(parseFloat(getComputedStyle(q('#tarjetaVendido .de-meta')!).fontSize)).toBeGreaterThanOrEqual(18);
   });
 
   it('metasPorVendedor_vaAlFinalDeLaPagina', () => {

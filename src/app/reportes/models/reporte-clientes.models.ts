@@ -34,9 +34,17 @@ export interface ReporteClientesMes {
   vendedores: VendedorMes[];
 }
 
-/** Punto semanal: `semana` es el lunes; `cartera` es null si no hay foto de esa semana. */
-export interface PuntoSemanal {
-  semana: string;
+/** Un mes ('YYYY-MM') de un vendedor: `cartera` es null si no hubo foto semanal en ese mes. */
+export interface PuntoMensual {
+  mes: string;
   cartera: number | null;
   atendidos: number;
+}
+
+/** Evolución mensual de un vendedor (identificado por código), con un punto por mes del rango. */
+export interface SerieMensualVendedor {
+  codigoVendedor: string;
+  tipoVendedor: string | null;
+  nombreVendedor: string | null;
+  puntos: PuntoMensual[];
 }

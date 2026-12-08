@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'environments/environment';
-import { PuntoSemanal, ReporteClientesMes } from './models/reporte-clientes.models';
+import { ReporteClientesMes, SerieMensualVendedor } from './models/reporte-clientes.models';
 
 export interface FiltroMes {
   mes: string;
@@ -28,10 +28,10 @@ export class ReporteClientesService {
     return this.http.get<ReporteClientesMes>(`${this.base}/clientes-mes`, { params });
   }
 
-  semanal(desde: string, hasta: string, vendedor?: string): Observable<PuntoSemanal[]> {
-    let params = new HttpParams().set('desde', desde).set('hasta', hasta);
-    params = this.conValor(params, 'vendedor', vendedor);
-    return this.http.get<PuntoSemanal[]>(`${this.base}/clientes-semanal`, { params });
+  /** Series por vendedor entre dos meses 'yyyy-MM' (ambos incluidos). */
+  mensual(desde: string, hasta: string): Observable<SerieMensualVendedor[]> {
+    const params = new HttpParams().set('desde', desde).set('hasta', hasta);
+    return this.http.get<SerieMensualVendedor[]>(`${this.base}/clientes-mensual`, { params });
   }
 
   /** Agrega el parámetro solo si trae texto; los filtros vacíos no se envían. */

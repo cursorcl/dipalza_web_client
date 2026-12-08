@@ -139,51 +139,23 @@
                         </ng-template>
                     </li>
                     <li [ngbNavItem]="2">
-                        <button ngbNavLink type="button">Evolución semanal</button>
+                        <button ngbNavLink type="button">Evolución mensual</button>
                         <ng-template ngbNavContent>
                             <div class="row mt-3">
-                                <div class="col-md-4 form-group">
-                                    <label id="semanalVendedorEtiqueta" class="col-form-label d-block">Vendedor</label>
-                                    <div ngbDropdown class="d-block">
-                                        <button id="semanalVendedor" type="button" ngbDropdownToggle
-                                            class="btn btn-outline-secondary w-100 text-start selector-vendedor"
-                                            aria-labelledby="semanalVendedorEtiqueta semanalVendedor">
-                                            @if (vendedorSemanalSeleccionado; as sel) {
-                                            <span class="muestra-color" [style.background-color]="colorDe(sel)"></span>
-                                            {{ sel.codigo }} · {{ sel.nombre }}
-                                            } @else {
-                                            Todos los vendedores
-                                            }
-                                        </button>
-                                        <div ngbDropdownMenu aria-labelledby="semanalVendedor" class="w-100">
-                                            <button type="button" ngbDropdownItem [class.active]="!vendedorSemanal"
-                                                [attr.aria-current]="!vendedorSemanal ? 'true' : null"
-                                                (click)="elegirVendedorSemanal('')">Todos los vendedores</button>
-                                            @for (v of vendedores; track v.codigo) {
-                                            <button type="button" ngbDropdownItem [class.active]="v.codigo === vendedorSemanal"
-                                                [attr.aria-current]="v.codigo === vendedorSemanal ? 'true' : null"
-                                                (click)="elegirVendedorSemanal(v.codigo)">
-                                                <span class="muestra-color" [style.background-color]="colorDe(v)"></span>
-                                                {{ v.codigo }} · {{ v.nombre }}
-                                            </button>
-                                            }
-                                        </div>
-                                    </div>
-                                </div>
                                 <div class="col-md-2 form-group">
-                                    <label for="semanalRango" class="col-form-label">Rango</label>
-                                    <select id="semanalRango" name="semanalRango" class="form-control"
-                                        [(ngModel)]="semanas" (ngModelChange)="alCambiarSemanal()">
-                                        @for (n of opcionesSemanas; track n) {
-                                        <option [ngValue]="n">{{ n }} semanas</option>
+                                    <label for="mensualRango" class="col-form-label">Rango</label>
+                                    <select id="mensualRango" name="mensualRango" class="form-control"
+                                        [(ngModel)]="meses" (ngModelChange)="alCambiarMensual()">
+                                        @for (n of opcionesMeses; track n) {
+                                        <option [ngValue]="n">{{ n }} meses</option>
                                         }
                                     </select>
                                 </div>
                             </div>
-                            @if (errorSemanal) {
-                            <div class="alert alert-danger" role="alert">{{ errorSemanal }}</div>
+                            @if (errorMensual) {
+                            <div class="alert alert-danger" role="alert">{{ errorMensual }}</div>
                             }
-                            @if (cargandoSemanal) {
+                            @if (cargandoMensual) {
                             <p class="text-muted" role="status">Cargando…</p>
                             }
                             <div class="zona-grafico">
@@ -193,12 +165,16 @@
                                     placement="bottom-end">
                                     <i class="fas fa-info-circle" aria-hidden="true"></i>
                                 </button>
-                                @if (configSemanal) {
+                                @if (configMensual) {
+                                @if (seriesMensual.length) {
                                 <div class="contenedor-grafico">
-                                    <canvas baseChart [data]="configSemanal.data" [options]="configSemanal.options" [type]="'line'"
-                                        [attr.aria-label]="'Clientes en cartera y atendidos por semana de ' + (vendedorSemanal || 'todos los vendedores')"
+                                    <canvas baseChart [data]="configMensual.data" [options]="configMensual.options" [type]="'line'"
+                                        aria-label="Clientes atendidos y en cartera por mes de cada vendedor"
                                         role="img"></canvas>
                                 </div>
+                                } @else if (!cargandoMensual) {
+                                <p class="text-muted">Sin ventas ni cartera en el rango.</p>
+                                }
                                 }
                             </div>
                         </ng-template>
@@ -206,11 +182,12 @@
                 </ul>
                 <ng-template #leyendaColores>
                     <ul class="list-unstyled mb-2 leyenda-colores">
-                        @for (v of vendedores; track v.codigo) {
-                        <li><span class="muestra-color" [style.background-color]="colorDe(v)"></span>{{ v.codigo }} · {{ v.nombre }}</li>
+                        @for (item of itemsLeyenda; track item.codigo) {
+                        <li><span class="muestra-color" [style.background-color]="item.color"></span>{{ item.nombre }}</li>
                         }
                     </ul>
-                    <small class="text-muted">Cartera: línea continua. Atendidos: línea punteada.</small>
+                    <small class="text-muted">Atendidos: línea continua. Cartera: línea punteada.<br>
+                        Clic en un vendedor de la leyenda del gráfico para ocultar o mostrar sus líneas.</small>
                 </ng-template>
                 <div [ngbNavOutlet]="nav"></div>
             </div>

@@ -11,7 +11,8 @@ import { RutasConduccionService } from 'app/rutas-conduccion/rutas-conduccion.se
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { VendedorDTO } from 'app/mapa/models/model';
 import { colorVendedor } from 'app/mapa/vendor-color';
-import { PuntoSemanal, ReporteClientesMes } from '../models/reporte-clientes.models';
+import { Observable } from 'rxjs';
+import { ReporteClientesMes, SerieMensualVendedor } from '../models/reporte-clientes.models';
 
 const vacio: ReporteClientesMes = { mes: '2026-12', cantidadClientes: 0, cantidadVentas: 0, total: 0, vendedores: [] };
 
@@ -29,11 +30,16 @@ const conDatos: ReporteClientesMes = {
 describe('ReporteClientesComponent', () => {
   let fixture: ComponentFixture<ReporteClientesComponent>;
   let servicio: jasmine.SpyObj<ReporteClientesService>;
+  let servicioMensual: Observable<SerieMensualVendedor[]>;
+
+  beforeEach(() => {
+    servicioMensual = of([]);
+  });
 
   function crear(respuesta: ReporteClientesMes, vendedores: VendedorDTO[] = [{ codigo: '03', tipo: 'V', nombre: 'Juan Pérez' }]) {
-    servicio = jasmine.createSpyObj('ReporteClientesService', ['mes', 'semanal']);
+    servicio = jasmine.createSpyObj('ReporteClientesService', ['mes', 'mensual']);
     servicio.mes.and.returnValue(of(respuesta));
-    servicio.semanal.and.returnValue(of([]));
+    servicio.mensual.and.returnValue(servicioMensual);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -181,64 +187,20 @@ describe('ReporteClientesComponent', () => {
     expect((fixture.nativeElement.querySelector('#filtroCliente') as HTMLInputElement).value).toBe('ana');
   });
 
-  describe('evolucion semanal', () => {
-    function lunesLocal(d: Date): Date {
-      const l = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      l.setDate(l.getDate() - ((l.getDay() + 6) % 7));
-      return l;
-    }
-    function iso(d: Date): string {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    it('porDefecto_pide12SemanasHastaElLunesActualSinVendedor', () => {
-      jasmine.clock().install();
-      try {
-        // Jueves 10-dic-2026: el lunes de esa semana es el 7-dic.
-        jasmine.clock().mockDate(new Date(2026, 11, 10, 15, 0));
-        crear(vacio);
-        const [desde, hasta, vendedor] = servicio.semanal.calls.mostRecent().args;
-        expect(hasta).toBe('2026-12-07');
-        expect(desde).toBe('2026-09-21'); // 11 semanas antes
-        expect(vendedor).toBeUndefined();
-      } finally {
-        jasmine.clock().uninstall();
-      }
-    });
-
-    it('opcionesDeRango_12_26_52', () => {
-      crear(vacio);
-      expect(fixture.componentInstance.opcionesSemanas).toEqual([12, 26, 52]);
-      fixture.componentInstance.semanas = 26;
-      fixture.componentInstance.alCambiarSemanal();
-      const [desde, hasta] = servicio.semanal.calls.mostRecent().args;
-      const lunes = lunesLocal(new Date());
-      expect(hasta).toBe(iso(lunes));
-      const inicio = new Date(lunes);
-      inicio.setDate(inicio.getDate() - 25 * 7);
-      expect(desde).toBe(iso(inicio));
-    });
-
-    it('alElegirVendedor_loEnviaYTodosNoEnviaNada', () => {
-      crear(vacio);
-      const c = fixture.componentInstance;
-      c.vendedorSemanal = '03';
-      c.alCambiarSemanal();
-      expect(servicio.semanal.calls.mostRecent().args[2]).toBe('03');
-      c.vendedorSemanal = '';
-      c.alCambiarSemanal();
-      expect(servicio.semanal.calls.mostRecent().args[2]).toBeUndefined();
-    });
-
+  describe('evolucion mensual', () => {
     const dosVendedores: VendedorDTO[] = [
       { codigo: '03', tipo: 'V', nombre: 'Juan Pérez', color: '#112233' },
       { codigo: '05', tipo: 'V', nombre: 'Ana Soto' }
     ];
-    const puntos: PuntoSemanal[] = [{ semana: '2026-12-07', cartera: 10, atendidos: 4 }];
+    const series: SerieMensualVendedor[] = [
+      { codigoVendedor: '05', tipoVendedor: 'V', nombreVendedor: 'Ana Soto', puntos: [{ mes: '2026-12', cartera: 10, atendidos: 4 }] },
+      { codigoVendedor: '03', tipoVendedor: 'V', nombreVendedor: 'Juan Pérez', puntos: [{ mes: '2026-12', cartera: null, atendidos: 2 }] },
+      { codigoVendedor: '099', tipoVendedor: '0', nombreVendedor: 'Inactivo', puntos: [{ mes: '2026-12', cartera: 3, atendidos: 0 }] }
+    ];
 
-    function crearConPuntos() {
+    function crearConSeries(respuesta: SerieMensualVendedor[] = series) {
+      servicioMensual = of(respuesta);
       crear(vacio, dosVendedores);
-      servicio.semanal.and.returnValue(of(puntos));
       const c = fixture.componentInstance;
       c.activa = 2;
       fixture.detectChanges();
@@ -246,101 +208,101 @@ describe('ReporteClientesComponent', () => {
     }
 
     function color(c: ReporteClientesComponent, i: number): unknown {
-      return (c.configSemanal!.data.datasets[i] as { borderColor?: unknown }).borderColor;
+      return (c.configMensual!.data.datasets[i] as { borderColor?: unknown }).borderColor;
     }
 
-    it('conPuntos_armaElGraficoYAlVolverALaPestanaConservaVendedorYRango', () => {
-      const c = crearConPuntos();
-      c.elegirVendedorSemanal('03');
-      c.semanas = 52;
-      c.alCambiarSemanal();
-      fixture.detectChanges();
-      expect(c.configSemanal?.data.datasets.length).toBe(2);
+    it('porDefecto_pide12MesesHastaElMesActual', () => {
+      jasmine.clock().install();
+      try {
+        jasmine.clock().mockDate(new Date(2026, 11, 10, 15, 0));
+        crear(vacio);
+        expect(servicio.mensual.calls.mostRecent().args).toEqual(['2026-01', '2026-12']);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('opcionesDeRango_6_12_24_yCruzaElAnio', () => {
+      jasmine.clock().install();
+      try {
+        jasmine.clock().mockDate(new Date(2026, 11, 10, 15, 0));
+        crear(vacio);
+        const c = fixture.componentInstance;
+        expect(c.opcionesMeses).toEqual([6, 12, 24]);
+        c.meses = 24;
+        c.alCambiarMensual();
+        expect(servicio.mensual.calls.mostRecent().args).toEqual(['2025-01', '2026-12']);
+        c.meses = 6;
+        c.alCambiarMensual();
+        expect(servicio.mensual.calls.mostRecent().args).toEqual(['2026-07', '2026-12']);
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('dosLineasPorVendedorConSuColor', () => {
+      const c = crearConSeries();
+      expect(c.configMensual?.data.datasets.length).toBe(6);
+      expect(color(c, 0)).toBe(colorVendedor(dosVendedores, '05', 'V'));
+      expect(color(c, 2)).toBe('#112233');
+      expect(color(c, 3)).toBe('#112233');
       expect(fixture.nativeElement.querySelector('canvas')).not.toBeNull();
+    });
+
+    it('vendedorQueNoEstaEnElPadron_usaElColorAutomatico', () => {
+      const c = crearConSeries();
+      expect(color(c, 4)).toBe(colorVendedor(dosVendedores, '099', '0'));
+    });
+
+    it('alVolverALaPestana_conservaElRango', () => {
+      const c = crearConSeries();
+      c.meses = 24;
+      c.alCambiarMensual();
       c.activa = 1;
       fixture.detectChanges();
       c.activa = 2;
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('#semanalVendedor').textContent).toContain('Juan Pérez');
-      expect(c.semanas).toBe(52);
+      expect(c.meses).toBe(24);
       expect(fixture.nativeElement.querySelector('canvas')).not.toBeNull();
     });
 
-    it('alElegirVendedor_elGraficoUsaSuColorElegido', () => {
-      const c = crearConPuntos();
-      c.elegirVendedorSemanal('03');
-      expect(color(c, 0)).toBe('#112233');
-      expect(color(c, 1)).toBe('#112233');
+    it('sinSeries_muestraMensajeYNoGrafico', () => {
+      crearConSeries([]);
+      expect(fixture.nativeElement.querySelector('canvas')).toBeNull();
+      expect(texto()).toContain('Sin ventas ni cartera en el rango.');
     });
 
-    it('vendedorSinColorElegido_usaElAutomaticoDelMapa', () => {
-      const c = crearConPuntos();
-      c.elegirVendedorSemanal('05');
-      expect(color(c, 0)).toBe(colorVendedor(dosVendedores, '05', 'V'));
-    });
-
-    it('conTodos_usaElNeutro', () => {
-      const c = crearConPuntos();
-      c.elegirVendedorSemanal('03');
-      c.elegirVendedorSemanal('');
-      expect(color(c, 0)).toBe('#6c757d');
-      expect(color(c, 1)).toBe('#6c757d');
-    });
-
-    it('elDropdownTieneTodosYUnaMuestraDeColorPorVendedor', () => {
-      crearConPuntos();
-      fixture.detectChanges();
-      const boton = fixture.nativeElement.querySelector('#semanalVendedor') as HTMLElement;
-      expect(boton.hasAttribute('aria-label')).toBeFalse();
-      expect(boton.getAttribute('aria-labelledby')).toBe('semanalVendedorEtiqueta semanalVendedor');
-      const opciones = Array.from(fixture.nativeElement.querySelectorAll('[ngbDropdownItem]')) as HTMLElement[];
-      expect(opciones.length).toBe(3);
-      expect(opciones[0].textContent).toContain('Todos los vendedores');
-      expect(opciones[0].getAttribute('aria-current')).toBe('true');
-      expect(opciones[1].hasAttribute('aria-current')).toBeFalse();
-      // Orden por nombre: Ana Soto (05, color automático) y luego Juan Pérez (03, #112233).
-      expect(opciones[1].textContent).toContain('Ana Soto');
-      expect((opciones[1].querySelector('.muestra-color') as HTMLElement).style.backgroundColor).not.toBe('');
-      expect(opciones[2].textContent).toContain('Juan Pérez');
-      expect((opciones[2].querySelector('.muestra-color') as HTMLElement).style.backgroundColor).toBe('rgb(17, 34, 51)');
-    });
-
-    it('elegirUnaOpcionDelDropdown_aplicaElVendedor', () => {
-      const c = crearConPuntos();
-      const opciones = Array.from(fixture.nativeElement.querySelectorAll('[ngbDropdownItem]')) as HTMLElement[];
-      opciones[1].click();
-      fixture.detectChanges();
-      expect(c.vendedorSemanal).toBe('05');
-      expect(servicio.semanal.calls.mostRecent().args[2]).toBe('05');
-    });
-
-    it('elIconoInfo_existeAunqueNoHayaDatosDelGrafico', () => {
+    it('elIconoInfo_existeAunqueFalleLaCarga', () => {
+      servicioMensual = throwError(() => new Error('x'));
       crear(vacio, dosVendedores);
-      servicio.semanal.and.returnValue(throwError(() => new Error('x')));
       const c = fixture.componentInstance;
       c.activa = 2;
       fixture.detectChanges();
-      c.alCambiarSemanal();
-      fixture.detectChanges();
-      expect(c.configSemanal).toBeNull();
+      expect(c.configMensual).toBeNull();
+      expect(texto()).toContain('No se pudo cargar la evolución mensual.');
       expect(fixture.nativeElement.querySelector('[aria-label="Colores de los vendedores"]')).not.toBeNull();
     });
 
-    it('elIconoInfo_existeYListaLosVendedoresConSuColor', () => {
-      crearConPuntos();
+    it('elIconoInfo_listaLosVendedoresDelGraficoConSuColor', () => {
+      crearConSeries();
       const info = fixture.nativeElement.querySelector('[aria-label="Colores de los vendedores"]') as HTMLElement;
-      expect(info).not.toBeNull();
       info.click();
       fixture.detectChanges();
       TestBed.inject(ApplicationRef).tick();
       const popover = document.querySelector('ngb-popover-window') as HTMLElement;
       expect(popover).not.toBeNull();
-      expect(popover.textContent).toContain('03');
-      expect(popover.textContent).toContain('Juan Pérez');
-      expect(popover.textContent).toContain('Ana Soto');
+      expect(popover.textContent).toContain('05 · Ana Soto');
+      expect(popover.textContent).toContain('03 · Juan Pérez');
+      expect(popover.textContent).toContain('099 · Inactivo');
       expect(popover.textContent).toContain('continua');
       expect(popover.textContent).toContain('punteada');
-      expect(popover.querySelectorAll('.muestra-color').length).toBe(2);
+      expect(popover.querySelectorAll('.muestra-color').length).toBe(3);
+      expect((popover.querySelectorAll('.muestra-color')[1] as HTMLElement).style.backgroundColor).toBe('rgb(17, 34, 51)');
+    });
+
+    it('sinSeries_laLeyendaUsaElPadron', () => {
+      const c = crearConSeries([]);
+      expect(c.itemsLeyenda.map(i => i.nombre)).toEqual(['05 · Ana Soto', '03 · Juan Pérez']);
     });
   });
 });

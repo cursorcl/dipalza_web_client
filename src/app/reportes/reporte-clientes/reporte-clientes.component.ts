@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { NgbDropdownModule, NgbNavModule, NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
+import { NgbNavModule, NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
 import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { VendedorService } from 'app/mapa/vendedor.service';
@@ -12,18 +12,25 @@ import { VendedorDTO } from 'app/mapa/models/model';
 import { RutaConduccion, RutasConduccionService } from 'app/rutas-conduccion/rutas-conduccion.service';
 import { formatearPesos } from 'app/metas/formato-metas';
 import { ReporteClientesService } from '../reporte-clientes.service';
-import { ClienteMes, ReporteClientesMes } from '../models/reporte-clientes.models';
+import { ClienteMes, ReporteClientesMes, SerieMensualVendedor } from '../models/reporte-clientes.models';
 import { colorVendedor } from 'app/mapa/vendor-color';
-import { COLOR_NEUTRO, graficoSemanal } from '../grafico-semanal';
+import { graficoMensual, nombreSerie } from '../grafico-mensual';
 import { generarPdfReporteClientes } from '../documento-reporte-clientes';
 import { GrupoVendedorMes, agruparPorVendedor, etiquetaVendedor, filasMes, formatearFecha, vendedoresUnicos } from '../agrupar-reporte';
 
 const DEBOUNCE_CLIENTE_MS = 400;
-const SEMANAS_POR_DEFECTO = 12;
+const MESES_POR_DEFECTO = 12;
+
+/** Un vendedor en la leyenda de colores (i). */
+export interface ItemLeyenda {
+  codigo: string;
+  nombre: string;
+  color: string;
+}
 
 @Component({
   selector: 'app-reporte-clientes',
-  imports: [RouterLink, FormsModule, NgbNavModule, NgbDropdownModule, NgbPopoverModule, NgxDatatableModule, BaseChartDirective],
+  imports: [RouterLink, FormsModule, NgbNavModule, NgbPopoverModule, NgxDatatableModule, BaseChartDirective],
   templateUrl: './reporte-clientes.component.html',
   styleUrl: './reporte-clientes.component.scss'
 })
@@ -38,12 +45,12 @@ export class ReporteClientesComponent implements OnInit {
   textoCliente = '';
 
   /** Estado de la pestaña 2 (vive aquí porque ngbNav destruye el contenido oculto). */
-  vendedorSemanal = '';
-  semanas = SEMANAS_POR_DEFECTO;
-  readonly opcionesSemanas = [12, 26, 52];
-  configSemanal: ChartConfiguration<'line'> | null = null;
-  cargandoSemanal = true;
-  errorSemanal: string | null = null;
+  meses = MESES_POR_DEFECTO;
+  readonly opcionesMeses = [6, 12, 24];
+  seriesMensual: SerieMensualVendedor[] = [];
+  configMensual: ChartConfiguration<'line'> | null = null;
+  cargandoMensual = true;
+  errorMensual: string | null = null;
 
   vendedores: VendedorDTO[] = [];
   rutas: RutaConduccion[] = [];
@@ -67,7 +74,7 @@ export class ReporteClientesComponent implements OnInit {
 
   private carga$ = new Subject<void>();
   private cliente$ = new Subject<string>();
-  private semanal$ = new Subject<void>();
+  private mensual$ = new Subject<void>();
 
   constructor() {
     // switchMap descarta la respuesta anterior si llega una carga nueva.
@@ -94,21 +101,22 @@ export class ReporteClientesComponent implements OnInit {
         this.grupos = r ? agruparPorVendedor(r, filasMes(r)) : [];
       });
 
-    this.semanal$
+    this.mensual$
       .pipe(
-        tap(() => { this.cargandoSemanal = true; this.errorSemanal = null; }),
+        tap(() => { this.cargandoMensual = true; this.errorMensual = null; }),
         switchMap(() => {
-          const [desde, hasta] = rangoSemanas(this.semanas);
-          return this.servicio.semanal(desde, hasta, this.vendedorSemanal || undefined).pipe(catchError(() => {
-            this.errorSemanal = 'No se pudo cargar la evolución semanal.';
+          const [desde, hasta] = rangoMeses(this.meses);
+          return this.servicio.mensual(desde, hasta).pipe(catchError(() => {
+            this.errorMensual = 'No se pudo cargar la evolución mensual.';
             return of(null);
           }));
         }),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(puntos => {
-        this.configSemanal = puntos ? graficoSemanal(puntos, this.colorSemanal) : null;
-        this.cargandoSemanal = false;
+      .subscribe(series => {
+        this.seriesMensual = series ?? [];
+        this.configMensual = series ? graficoMensual(series, s => this.colorSerie(s)) : null;
+        this.cargandoMensual = false;
       });
 
     this.cliente$
@@ -122,20 +130,26 @@ export class ReporteClientesComponent implements OnInit {
   ngOnInit(): void {
     this.vendedorService.getVendedores()
       .pipe(catchError(() => of([] as VendedorDTO[])), takeUntilDestroyed(this.destroyRef))
-      .subscribe(v => this.vendedores = vendedoresUnicos(v));
+      .subscribe(v => {
+        this.vendedores = vendedoresUnicos(v);
+        // Si el gráfico llegó antes que el padrón, se rearma con los colores elegidos.
+        if (this.configMensual) {
+          this.configMensual = graficoMensual(this.seriesMensual, s => this.colorSerie(s));
+        }
+      });
     this.rutasService.listarRutas()
       .pipe(catchError(() => of([] as RutaConduccion[])), takeUntilDestroyed(this.destroyRef))
       .subscribe(r => this.rutas = r);
     this.carga$.next();
-    this.semanal$.next();
+    this.mensual$.next();
   }
 
   alCambiarFiltro(): void {
     this.carga$.next();
   }
 
-  alCambiarSemanal(): void {
-    this.semanal$.next();
+  alCambiarMensual(): void {
+    this.mensual$.next();
   }
 
   alEscribirCliente(texto: string): void {
@@ -143,24 +157,22 @@ export class ReporteClientesComponent implements OnInit {
     this.cliente$.next(texto);
   }
 
-  /** Elige el vendedor de la evolución semanal ('' = todos) y recarga el gráfico. */
-  elegirVendedorSemanal(codigo: string): void {
-    this.vendedorSemanal = codigo;
-    this.alCambiarSemanal();
-  }
-
-  /** Color de las líneas: el del vendedor elegido (igual que en el mapa) o el neutro con "Todos". */
-  get colorSemanal(): string {
-    const v = this.vendedores.find(x => x.codigo === this.vendedorSemanal);
-    return v ? colorVendedor(this.vendedores, v.codigo, v.tipo) : COLOR_NEUTRO;
-  }
-
   colorDe(v: VendedorDTO): string {
     return colorVendedor(this.vendedores, v.codigo, v.tipo);
   }
 
-  get vendedorSemanalSeleccionado(): VendedorDTO | undefined {
-    return this.vendedores.find(x => x.codigo === this.vendedorSemanal);
+  /** Color de un vendedor del gráfico: el del padrón (por código, igual que en el mapa) o el automático. */
+  colorSerie(s: SerieMensualVendedor): string {
+    const v = this.vendedores.find(x => x.codigo.trim() === s.codigoVendedor.trim());
+    return v ? this.colorDe(v) : colorVendedor(this.vendedores, s.codigoVendedor, s.tipoVendedor ?? '');
+  }
+
+  /** Vendedores de la leyenda (i): los del gráfico; sin datos, los del padrón. */
+  get itemsLeyenda(): ItemLeyenda[] {
+    if (this.seriesMensual.length) {
+      return this.seriesMensual.map(s => ({ codigo: s.codigoVendedor, nombre: nombreSerie(s), color: this.colorSerie(s) }));
+    }
+    return this.vendedores.map(v => ({ codigo: v.codigo, nombre: `${v.codigo} · ${v.nombre}`, color: this.colorDe(v) }));
   }
 
   get puedeExportar(): boolean {
@@ -203,16 +215,12 @@ function mesActual(): string {
   return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function iso(fecha: Date): string {
-  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+function mesIso(fecha: Date): string {
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** [desde, hasta] en 'yyyy-MM-dd': termina en el lunes de la semana actual (hora local) y abarca `semanas` semanas. */
-function rangoSemanas(semanas: number): [string, string] {
+/** [desde, hasta] en 'yyyy-MM': termina en el mes actual (hora local) y abarca `meses` meses. */
+function rangoMeses(meses: number): [string, string] {
   const hoy = new Date();
-  const lunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-  lunes.setDate(lunes.getDate() - ((lunes.getDay() + 6) % 7));
-  const inicio = new Date(lunes);
-  inicio.setDate(inicio.getDate() - (semanas - 1) * 7);
-  return [iso(inicio), iso(lunes)];
+  return [mesIso(new Date(hoy.getFullYear(), hoy.getMonth() - (meses - 1), 1)), mesIso(hoy)];
 }

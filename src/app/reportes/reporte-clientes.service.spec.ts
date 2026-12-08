@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { environment } from 'environments/environment';
 
 import { ReporteClientesService } from './reporte-clientes.service';
-import { PuntoSemanal, ReporteClientesMes } from './models/reporte-clientes.models';
+import { SerieMensualVendedor, ReporteClientesMes } from './models/reporte-clientes.models';
 
 describe('ReporteClientesService', () => {
   let service: ReporteClientesService;
@@ -52,21 +52,16 @@ describe('ReporteClientesService', () => {
     req.flush({ mes: '2026-12', cantidadClientes: 0, cantidadVentas: 0, total: 0, vendedores: [] });
   });
 
-  it('semanal_enviaDesdeYHastaSinVendedor', () => {
-    const respuesta: PuntoSemanal[] = [{ semana: '2026-09-14', cartera: null, atendidos: 2 }];
-    let recibido: PuntoSemanal[] | undefined;
-    service.semanal('2026-09-14', '2026-12-07').subscribe(r => (recibido = r));
+  it('mensual_enviaDesdeYHasta', () => {
+    const respuesta: SerieMensualVendedor[] = [
+      { codigoVendedor: '010', tipoVendedor: '0', nombreVendedor: 'Juan', puntos: [{ mes: '2026-12', cartera: null, atendidos: 2 }] }
+    ];
+    let recibido: SerieMensualVendedor[] | undefined;
+    service.mensual('2026-01', '2026-12').subscribe(r => (recibido = r));
 
-    const req = httpMock.expectOne(`${base}/clientes-semanal?desde=2026-09-14&hasta=2026-12-07`);
+    const req = httpMock.expectOne(`${base}/clientes-mensual?desde=2026-01&hasta=2026-12`);
     expect(req.request.method).toBe('GET');
     req.flush(respuesta);
     expect(recibido).toEqual(respuesta);
-  });
-
-  it('semanal_enviaVendedorCuandoSeIndica', () => {
-    service.semanal('2026-09-14', '2026-12-07', '03').subscribe();
-    const req = httpMock.expectOne(`${base}/clientes-semanal?desde=2026-09-14&hasta=2026-12-07&vendedor=03`);
-    expect(req.request.method).toBe('GET');
-    req.flush([]);
   });
 });

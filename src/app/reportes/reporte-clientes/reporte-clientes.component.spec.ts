@@ -8,6 +8,7 @@ import { ReporteClientesService } from '../reporte-clientes.service';
 import { VendedorService } from 'app/mapa/vendedor.service';
 import { RutasConduccionService } from 'app/rutas-conduccion/rutas-conduccion.service';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import { VendedorDTO } from 'app/mapa/models/model';
 import { PuntoSemanal, ReporteClientesMes } from '../models/reporte-clientes.models';
 
 const vacio: ReporteClientesMes = { mes: '2026-12', cantidadClientes: 0, cantidadVentas: 0, total: 0, vendedores: [] };
@@ -27,7 +28,7 @@ describe('ReporteClientesComponent', () => {
   let fixture: ComponentFixture<ReporteClientesComponent>;
   let servicio: jasmine.SpyObj<ReporteClientesService>;
 
-  function crear(respuesta: ReporteClientesMes) {
+  function crear(respuesta: ReporteClientesMes, vendedores: VendedorDTO[] = [{ codigo: '03', tipo: 'V', nombre: 'Juan Pérez' }]) {
     servicio = jasmine.createSpyObj('ReporteClientesService', ['mes', 'semanal']);
     servicio.mes.and.returnValue(of(respuesta));
     servicio.semanal.and.returnValue(of([]));
@@ -36,7 +37,7 @@ describe('ReporteClientesComponent', () => {
         provideRouter([]),
         provideCharts(withDefaultRegisterables()),
         { provide: ReporteClientesService, useValue: servicio },
-        { provide: VendedorService, useValue: { getVendedores: () => of([{ codigo: '03', tipo: 'V', nombre: 'Juan Pérez' }]) } },
+        { provide: VendedorService, useValue: { getVendedores: () => of(vendedores) } },
         { provide: RutasConduccionService, useValue: { listarRutas: () => of([{ codigo: 'R1', descripcion: 'Ruta Sur' }]) } }
       ]
     });
@@ -119,6 +120,58 @@ describe('ReporteClientesComponent', () => {
     expect(detalle.textContent).toContain('$ 60.000');
     const contenedor = fixture.nativeElement.querySelector('.datatable-row-detail') as HTMLElement;
     expect(contenedor.offsetHeight).toBeGreaterThan(0);
+  });
+
+  it('vendedoresConElMismoCodigo_aparecenUnaSolaVezOrdenadosPorNombre', () => {
+    crear(vacio, [
+      { codigo: '010', tipo: '1', nombre: 'JORGE ZAMORA' },
+      { codigo: '002', tipo: '0', nombre: 'CRISTIAN PAVEZ' },
+      { codigo: '002 ', tipo: '1', nombre: 'CRISTIAN PAVEZ' },
+      { codigo: '010', tipo: '0', nombre: 'JORGE ZAMORA' },
+      { codigo: '005', tipo: '0', nombre: 'Inactivo', activo: false }
+    ]);
+    const c = fixture.componentInstance;
+    expect(c.vendedores.map(v => v.codigo)).toEqual(['002', '010']);
+    expect(c.vendedores[1].tipo).toBe('0');
+    const opciones = fixture.nativeElement.querySelectorAll('#filtroVendedor option');
+    expect(opciones.length).toBe(3); // Todos + 2
+  });
+
+  it('conMesVacio_noConsultaYMuestraSeleccioneUnMes', () => {
+    crear(vacio);
+    const n = servicio.mes.calls.count();
+    const c = fixture.componentInstance;
+    c.mes = '';
+    c.alCambiarFiltro();
+    fixture.detectChanges();
+    expect(servicio.mes.calls.count()).toBe(n);
+    expect(texto()).toContain('Seleccione un mes');
+    expect(c.cargando).toBeFalse();
+  });
+
+  it('puedeExportar_esFalsoMientrasCarga', () => {
+    crear(conDatos);
+    const c = fixture.componentInstance;
+    expect(c.puedeExportar).toBeTrue();
+    c.cargando = true;
+    expect(c.puedeExportar).toBeFalse();
+  });
+
+  it('conNombreOrazonNulos_noMuestraNullYElBuscadorNoFalla', () => {
+    const conNulos: ReporteClientesMes = {
+      ...conDatos,
+      vendedores: [{
+        ...conDatos.vendedores[0], nombreVendedor: null,
+        clientes: [{ ...conDatos.vendedores[0].clientes[0], razon: null }]
+      }]
+    };
+    crear(conNulos);
+    const c = fixture.componentInstance;
+    expect(() => c.buscar('x')).not.toThrow();
+    c.buscar('');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.encabezado-vendedor .vendedor-nombre').textContent.trim()).toBe('03');
+    expect(texto()).not.toContain('null');
   });
 
   it('alVolverALaPestana_losFiltrosDeTextoConservanSuValor', () => {

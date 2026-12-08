@@ -78,7 +78,7 @@
                                 }
                                 @for (g of grupos; track g.vendedor.codigoVendedor) {
                                 <div class="encabezado-vendedor">
-                                    <span class="vendedor-nombre">{{ g.vendedor.codigoVendedor }} · {{ g.vendedor.nombreVendedor }}</span>
+                                    <span class="vendedor-nombre">{{ etiquetaVendedor(g.vendedor) }}</span>
                                     <span class="vendedor-totales">
                                         <span>{{ g.vendedor.cantidadClientes }} clientes</span>
                                         <span>{{ g.vendedor.cantidadVentas }} ventas</span>
@@ -129,8 +129,8 @@
                                         <ng-template let-row="row" ngx-datatable-cell-template>
                                             <button type="button" class="msr-2 h-auto tblViewBtn"
                                                 (click)="alternarDetalle(tabla, row)"
-                                                [attr.aria-label]="'Ver ventas de ' + row.razon"
-                                                [title]="'Ver ventas de ' + row.razon">
+                                                [attr.aria-label]="'Ver ventas de ' + (row.razon ?? '')"
+                                                [title]="'Ver ventas de ' + (row.razon ?? '')">
                                                 <i class="fas fa-eye" aria-hidden="true"></i>
                                             </button>
                                         </ng-template>

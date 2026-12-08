@@ -2,13 +2,13 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatearPesos } from 'app/metas/formato-metas';
 import { ReporteClientesMes } from './models/reporte-clientes.models';
-import { formatearFecha } from './agrupar-reporte';
+import { etiquetaVendedor, formatearFecha } from './agrupar-reporte';
 
 const MARGEN = 14;
 
 /** Comillas tipográficas a rectas y `?` para lo que no exista en Latin-1 (se conserva la raya "—"). */
-export function sanear(s: string): string {
-  return s
+export function sanear(s: string | null | undefined): string {
+  return (s ?? '')
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'")
     .replace(/[^\u0020-\u007E\u00A0-\u00FF\u2014]/g, '?');
@@ -36,14 +36,14 @@ export function generarPdfReporteClientes(r: ReporteClientesMes, filtrosTexto: s
       y = 16;
     }
     doc.text(
-      `${sanear(v.codigoVendedor)} · ${sanear(v.nombreVendedor)}  (${v.cantidadClientes} clientes, ${v.cantidadVentas} ventas, ${formatearPesos(v.total)})`,
+      `${sanear(etiquetaVendedor(v))}  (${v.cantidadClientes} clientes, ${v.cantidadVentas} ventas, ${formatearPesos(v.total)})`,
       MARGEN, y);
     doc.setFont('helvetica', 'normal');
 
     const cuerpo: (string | { content: string; styles: object })[][] = [];
     for (const c of v.clientes) {
       cuerpo.push([
-        { content: sanear(`${c.razon} (${c.rut})`), styles: { fontStyle: 'bold' } },
+        { content: sanear(`${c.razon ?? ''} (${c.rut})`), styles: { fontStyle: 'bold' } },
         { content: `${c.cantidadVentas} ventas`, styles: { fontStyle: 'bold' } },
         { content: formatearPesos(c.total), styles: { fontStyle: 'bold', halign: 'right' } },
       ]);

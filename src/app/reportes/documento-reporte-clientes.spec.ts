@@ -1,5 +1,5 @@
 import { ReporteClientesMes } from './models/reporte-clientes.models';
-import { generarPdfReporteClientes } from './documento-reporte-clientes';
+import { generarPdfReporteClientes, sanear } from './documento-reporte-clientes';
 
 const reporte: ReporteClientesMes = {
   mes: '2026-11',
@@ -97,5 +97,22 @@ describe('generarPdfReporteClientes', () => {
     expect(t).toContain('Cliente: "?"');
     expect(t).toContain('Clientes por vendedor — 2026-11');
     expect(t).not.toContain('Ω');
+  });
+
+  it('tolera nombre de vendedor y razón nulos sin escribir "null"', () => {
+    const r: ReporteClientesMes = {
+      ...reporte,
+      vendedores: [{
+        ...reporte.vendedores[0], nombreVendedor: null,
+        clientes: [{ ...reporte.vendedores[0].clientes[0], razon: null }]
+      }]
+    };
+    const t = texto(r, '');
+    // El PDF trae objetos "null" propios; se revisan solo los textos que arma el documento.
+    expect(t).not.toContain('null (');
+    expect(t).not.toContain('· null');
+    expect(t).toContain('Total del mes');
+    expect(sanear(null)).toBe('');
+    expect(sanear(undefined)).toBe('');
   });
 });

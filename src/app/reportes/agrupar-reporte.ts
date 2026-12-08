@@ -1,3 +1,4 @@
+import { VendedorDTO } from 'app/mapa/models/model';
 import { ClienteMes, ReporteClientesMes, VendedorMes } from './models/reporte-clientes.models';
 
 export interface FilaClienteMes {
@@ -12,7 +13,33 @@ export interface GrupoVendedorMes {
 }
 
 export function etiquetaVendedor(v: VendedorMes): string {
-  return `${v.codigoVendedor} · ${v.nombreVendedor}`;
+  const nombre = (v.nombreVendedor ?? '').trim();
+  return nombre ? `${v.codigoVendedor} · ${nombre}` : v.codigoVendedor;
+}
+
+/**
+ * Vendedores activos sin repetir código (el código identifica al vendedor; la BD puede traer tipo 0 y 1 de la misma
+ * persona). Entre repetidos queda el que tiene nombre y, si empatan, el de menor tipo. Ordenados por nombre.
+ */
+export function vendedoresUnicos(lista: VendedorDTO[]): VendedorDTO[] {
+  const porCodigo = new Map<string, VendedorDTO>();
+  for (const v of lista.filter(x => x.activo !== false)) {
+    const clave = v.codigo.trim();
+    const actual = porCodigo.get(clave);
+    if (!actual || mejorQue(v, actual)) {
+      porCodigo.set(clave, { ...v, codigo: clave });
+    }
+  }
+  return [...porCodigo.values()].sort((a, b) => (a.nombre ?? '').localeCompare(b.nombre ?? '', 'es'));
+}
+
+function mejorQue(a: VendedorDTO, b: VendedorDTO): boolean {
+  const conNombreA = !!(a.nombre ?? '').trim();
+  const conNombreB = !!(b.nombre ?? '').trim();
+  if (conNombreA !== conNombreB) {
+    return conNombreA;
+  }
+  return (a.tipo ?? '').localeCompare(b.tipo ?? '') < 0;
 }
 
 /** Aplana el reporte en una fila por (vendedor, cliente), en el orden recibido. */

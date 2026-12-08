@@ -8,7 +8,8 @@ export interface VentaClienteMes {
 export interface ClienteMes {
   codigo: string;
   rut: string;
-  razon: string;
+  /** Puede llegar null si el cliente no está en la tabla de clientes y no hay código. */
+  razon: string | null;
   cantidadVentas: number;
   total: number;
   ventas: VentaClienteMes[];
@@ -17,7 +18,8 @@ export interface ClienteMes {
 export interface VendedorMes {
   codigoVendedor: string;
   tipoVendedor: string;
-  nombreVendedor: string;
+  /** El servidor lo entrega como '' si no hay nombre; se tolera null por defensa. */
+  nombreVendedor: string | null;
   cantidadClientes: number;
   cantidadVentas: number;
   total: number;

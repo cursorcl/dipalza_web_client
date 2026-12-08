@@ -15,7 +15,7 @@ import { ReporteClientesService } from '../reporte-clientes.service';
 import { ClienteMes, ReporteClientesMes } from '../models/reporte-clientes.models';
 import { graficoSemanal } from '../grafico-semanal';
 import { generarPdfReporteClientes } from '../documento-reporte-clientes';
-import { GrupoVendedorMes, agruparPorVendedor, filasMes, formatearFecha } from '../agrupar-reporte';
+import { GrupoVendedorMes, agruparPorVendedor, etiquetaVendedor, filasMes, formatearFecha, vendedoresUnicos } from '../agrupar-reporte';
 
 const DEBOUNCE_CLIENTE_MS = 400;
 const SEMANAS_POR_DEFECTO = 12;
@@ -56,6 +56,7 @@ export class ReporteClientesComponent implements OnInit {
 
   readonly formatearPesos = formatearPesos;
   readonly formatearFecha = formatearFecha;
+  readonly etiquetaVendedor = etiquetaVendedor;
   /** Altura del detalle: encabezado más una línea por venta (ngx-datatable lo deja en 0 por defecto). */
   readonly alturaDetalle = (fila?: ClienteMes): number => 48 + (fila?.ventas.length ?? 0) * 33;
 
@@ -73,12 +74,18 @@ export class ReporteClientesComponent implements OnInit {
     this.carga$
       .pipe(
         tap(() => { this.cargando = true; this.error = null; }),
-        switchMap(() => this.servicio.mes({
-          mes: this.mes, vendedor: this.vendedor, ruta: this.ruta, cliente: this.cliente
-        }).pipe(catchError(() => {
-          this.error = 'No se pudo cargar el reporte.';
-          return of(null);
-        }))),
+        switchMap(() => {
+          if (!/^\d{4}-\d{2}$/.test(this.mes ?? '')) {
+            this.error = 'Seleccione un mes';
+            return of(null);
+          }
+          return this.servicio.mes({
+            mes: this.mes, vendedor: this.vendedor, ruta: this.ruta, cliente: this.cliente
+          }).pipe(catchError(() => {
+            this.error = 'No se pudo cargar el reporte.';
+            return of(null);
+          }));
+        }),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(r => {
@@ -115,7 +122,7 @@ export class ReporteClientesComponent implements OnInit {
   ngOnInit(): void {
     this.vendedorService.getVendedores()
       .pipe(catchError(() => of([] as VendedorDTO[])), takeUntilDestroyed(this.destroyRef))
-      .subscribe(v => this.vendedores = v);
+      .subscribe(v => this.vendedores = vendedoresUnicos(v));
     this.rutasService.listarRutas()
       .pipe(catchError(() => of([] as RutaConduccion[])), takeUntilDestroyed(this.destroyRef))
       .subscribe(r => this.rutas = r);
@@ -143,12 +150,12 @@ export class ReporteClientesComponent implements OnInit {
   }
 
   get puedeExportar(): boolean {
-    return !!this.reporte && this.reporte.vendedores.length > 0;
+    return !this.cargando && !!this.reporte && this.reporte.vendedores.length > 0;
   }
 
   /** Descarga el reporte completo del servidor (no el filtrado por el buscador local). */
   exportarPdf(): void {
-    if (!this.reporte || this.reporte.vendedores.length === 0) {
+    if (!this.puedeExportar || !this.reporte) {
       return;
     }
     const filtros: string[] = [];
@@ -181,7 +188,7 @@ export class ReporteClientesComponent implements OnInit {
       return;
     }
     const q = this.textoBusqueda.trim().toLowerCase();
-    const filas = filasMes(this.reporte).filter(f => !q || f.cliente.razon.toLowerCase().includes(q));
+    const filas = filasMes(this.reporte).filter(f => !q || (f.cliente.razon ?? '').toLowerCase().includes(q));
     this.grupos = agruparPorVendedor(this.reporte, filas);
   }
 }

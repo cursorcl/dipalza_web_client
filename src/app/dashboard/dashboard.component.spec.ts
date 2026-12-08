@@ -59,6 +59,13 @@ describe('DashboardComponent', () => {
     expect(q('.barra-avance')).toBeNull();
   });
 
+  it('metaEnCero_seTrataComoSinMeta', () => {
+    crear({ ...base, meta: 0, avance: null });
+    expect(texto()).toContain('Sin meta para este mes');
+    expect(texto()).not.toContain('de ' + formatearPesos(0));
+    expect(q('.barra-avance')).toBeNull();
+  });
+
   it('muestraFacturasYClientes', () => {
     crear();
     expect(q('#tarjetaFacturas')!.textContent).toContain('412');

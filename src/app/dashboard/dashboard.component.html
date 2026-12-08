@@ -34,11 +34,11 @@
             </div>
             <div class="cifra-principal">
                 <span class="vendido">{{ formatearPesos(d.vendido) }}</span>
-                @if (d.meta !== null) {
+                @if (tieneMeta(d.meta)) {
                 <span class="de-meta">de {{ formatearPesos(d.meta) }}</span>
                 }
             </div>
-            @if (d.meta !== null && d.avance !== null) {
+            @if (tieneMeta(d.meta) && d.avance !== null) {
             <div class="fila-avance">
                 <div class="progress flex-grow-1" role="progressbar" aria-label="Avance de la meta"
                     [attr.aria-valuenow]="d.avance" aria-valuemin="0" aria-valuemax="100">

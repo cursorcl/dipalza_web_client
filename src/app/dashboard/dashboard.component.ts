@@ -64,6 +64,11 @@ export class DashboardComponent implements OnInit {
     return formatDate(new Date(anio, m - 1, 1), 'MMMM y', LOCALE);
   }
 
+  /** Hay meta si está cargada y es mayor que 0 (mismo criterio que la pantalla de Metas). */
+  tieneMeta(meta: number | null): meta is number {
+    return meta !== null && meta > 0;
+  }
+
   /** "78 %" o "112,5 %". */
   porcentaje(avance: number): string {
     return `${formatNumber(avance, LOCALE, '1.0-1')} %`;

@@ -151,13 +151,15 @@
                                         }
                                     </select>
                                 </div>
-                                <div class="col-md-3 form-group d-flex align-items-end">
-                                    <div class="form-check form-switch mb-2">
-                                        <input id="mensualCartera" name="mensualCartera" type="checkbox" role="switch"
-                                            class="form-check-input" [(ngModel)]="mostrarCartera"
-                                            (ngModelChange)="alCambiarCartera()">
-                                        <label for="mensualCartera" class="form-check-label">Mostrar cartera</label>
-                                    </div>
+                                <div class="col-md-4 form-group d-flex align-items-end">
+                                    <button id="mensualCartera" type="button" class="btn btn-lg btn-cartera"
+                                        [class.btn-primary]="mostrarCartera" [class.btn-outline-primary]="!mostrarCartera"
+                                        [attr.aria-pressed]="mostrarCartera" (click)="alternarCartera()">
+                                        <i class="fas fa-layer-group me-2" aria-hidden="true"></i>
+                                        Mostrar cartera
+                                        <i class="fas ms-2" [class.fa-toggle-on]="mostrarCartera"
+                                            [class.fa-toggle-off]="!mostrarCartera" aria-hidden="true"></i>
+                                    </button>
                                 </div>
                             </div>
                             @if (errorMensual) {

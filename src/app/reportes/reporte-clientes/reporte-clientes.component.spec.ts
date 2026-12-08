@@ -222,13 +222,19 @@ describe('ReporteClientesComponent', () => {
       }
     });
 
-    it('opcionesDeRango_6_12_24_yCruzaElAnio', () => {
+    it('opcionesDeRango_3_6_12_18_24_yCruzaElAnio', () => {
       jasmine.clock().install();
       try {
         jasmine.clock().mockDate(new Date(2026, 11, 10, 15, 0));
         crear(vacio);
         const c = fixture.componentInstance;
-        expect(c.opcionesMeses).toEqual([6, 12, 24]);
+        expect(c.opcionesMeses).toEqual([3, 6, 12, 18, 24]);
+        c.meses = 3;
+        c.alCambiarMensual();
+        expect(servicio.mensual.calls.mostRecent().args).toEqual(['2026-10', '2026-12']);
+        c.meses = 18;
+        c.alCambiarMensual();
+        expect(servicio.mensual.calls.mostRecent().args).toEqual(['2025-07', '2026-12']);
         c.meses = 24;
         c.alCambiarMensual();
         expect(servicio.mensual.calls.mostRecent().args).toEqual(['2025-01', '2026-12']);
@@ -310,15 +316,18 @@ describe('ReporteClientesComponent', () => {
     it('mostrarCartera_apilaLaCarteraSinVolverAPedirDatos', () => {
       const c = crearConSeries();
       const llamadas = servicio.mensual.calls.count();
-      const interruptor = fixture.nativeElement.querySelector('#mensualCartera') as HTMLInputElement;
-      expect(interruptor.checked).toBeFalse();
-      interruptor.click();
+      const boton = fixture.nativeElement.querySelector('#mensualCartera') as HTMLButtonElement;
+      expect(boton.getAttribute('aria-pressed')).toBe('false');
+      expect(boton.classList).toContain('btn-outline-primary');
+      boton.click();
       fixture.detectChanges();
       expect(c.mostrarCartera).toBeTrue();
+      expect(boton.getAttribute('aria-pressed')).toBe('true');
+      expect(boton.classList).toContain('btn-primary');
       expect(c.configMensual?.data.datasets.length).toBe(6);
       expect(servicio.mensual.calls.count()).toBe(llamadas);
-      c.mostrarCartera = false;
-      c.alCambiarCartera();
+      boton.click();
+      fixture.detectChanges();
       expect(c.configMensual?.data.datasets.length).toBe(3);
     });
 

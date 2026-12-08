@@ -46,7 +46,7 @@ export class ReporteClientesComponent implements OnInit {
 
   /** Estado de la pestaña 2 (vive aquí porque ngbNav destruye el contenido oculto). */
   meses = MESES_POR_DEFECTO;
-  readonly opcionesMeses = [6, 12, 24];
+  readonly opcionesMeses = [3, 6, 12, 18, 24];
   /** Apila sobre los atendidos el resto de la cartera de cada vendedor. */
   mostrarCartera = false;
   seriesMensual: SerieMensualVendedor[] = [];
@@ -151,6 +151,11 @@ export class ReporteClientesComponent implements OnInit {
   }
 
   /** Rearma el gráfico con lo ya cargado (p. ej. al mostrar u ocultar la cartera). */
+  alternarCartera(): void {
+    this.mostrarCartera = !this.mostrarCartera;
+    this.alCambiarCartera();
+  }
+
   alCambiarCartera(): void {
     if (this.configMensual) {
       this.configMensual = this.armarGrafico();

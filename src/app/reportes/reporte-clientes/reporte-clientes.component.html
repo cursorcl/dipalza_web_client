@@ -32,7 +32,7 @@
                                         }
                                     </select>
                                 </div>
-                                <div class="col-md-3 form-group">
+                                <div class="col-md-2 form-group">
                                     <label for="filtroRuta" class="col-form-label">Ruta</label>
                                     <select id="filtroRuta" name="ruta" class="form-control" [(ngModel)]="ruta"
                                         (ngModelChange)="alCambiarFiltro()">
@@ -42,19 +42,19 @@
                                         }
                                     </select>
                                 </div>
-                                <div class="col-md-4 form-group">
+                                <div class="col-md-3 form-group">
                                     <label for="filtroCliente" class="col-form-label">Cliente</label>
                                     <input id="filtroCliente" name="cliente" type="search" class="form-control"
                                         autocomplete="off" placeholder="Razón social o RUT"
                                         [value]="textoCliente"
                                         (input)="alEscribirCliente($any($event.target).value)">
                                 </div>
-                            </div>
-                            <div class="mb-2">
-                                <button type="button" class="btn tblPdfBtn" [disabled]="!puedeExportar"
-                                    (click)="exportarPdf()">
-                                    <i class="fas fa-file-pdf" aria-hidden="true"></i> PDF
-                                </button>
+                                <div class="col-md-2 form-group d-flex align-items-end">
+                                    <button id="exportarPdf" type="button" class="btn btn-primary w-100 mb-1"
+                                        [disabled]="!puedeExportar" (click)="exportarPdf()" title="Exportar a PDF">
+                                        <i class="fas fa-file-pdf me-2" aria-hidden="true"></i>Exportar
+                                    </button>
+                                </div>
                             </div>
                             @if (error) {
                             <div class="alert alert-danger" role="alert">{{ error }}</div>
@@ -75,31 +75,9 @@
                                         <span>{{ formatearPesos(g.vendedor.total) }}</span>
                                     </span>
                                 </div>
-                                <ngx-datatable #tabla class="material" [rows]="g.clientes" columnMode="force"
+                                <ngx-datatable class="material" [rows]="g.clientes" columnMode="force"
                                     [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
                                     [scrollbarH]="scrollBarHorizontal">
-                                    <ngx-datatable-row-detail [rowHeight]="alturaDetalle">
-                                        <ng-template let-row="row" ngx-datatable-row-detail-template>
-                                            <div class="detalle-ventas">
-                                                <table class="table table-sm mb-0">
-                                                    <thead>
-                                                        <tr>
-                                                            <th scope="col">Fecha</th>
-                                                            <th scope="col" class="text-end">Monto</th>
-                                                        </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                        @for (v of row.ventas; track v.id) {
-                                                        <tr>
-                                                            <td>{{ formatearFecha(v.fecha) }}</td>
-                                                            <td class="text-end">{{ formatearPesos(v.monto) }}</td>
-                                                        </tr>
-                                                        }
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </ng-template>
-                                    </ngx-datatable-row-detail>
                                     <ngx-datatable-column name="Cliente" prop="razon" headerClass="align-center-header">
                                         <ng-template let-row="row" ngx-datatable-cell-template>{{ row.razon }}</ng-template>
                                     </ngx-datatable-column>
@@ -118,7 +96,7 @@
                                         cellClass="align-center-cell">
                                         <ng-template let-row="row" ngx-datatable-cell-template>
                                             <button type="button" class="msr-2 h-auto tblViewBtn"
-                                                (click)="alternarDetalle(tabla, row)"
+                                                (click)="verVentas(g.vendedor, row)"
                                                 [attr.aria-label]="'Ver ventas de ' + (row.razon ?? '')"
                                                 [title]="'Ver ventas de ' + (row.razon ?? '')">
                                                 <i class="fas fa-eye" aria-hidden="true"></i>

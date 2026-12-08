@@ -1,0 +1,43 @@
+<div class="modal-header">
+  <h2 class="modal-title fs-5">Ventas de {{ cliente?.razon ?? cliente?.codigo }}</h2>
+  <button type="button" class="btn-close" aria-label="Cerrar" (click)="cerrar()"></button>
+</div>
+<div class="modal-body">
+  @if (cliente) {
+  <dl class="row mb-3">
+    <dt class="col-4">RUT</dt>
+    <dd class="col-8">{{ cliente.rut }}</dd>
+    <dt class="col-4">Código</dt>
+    <dd class="col-8">{{ cliente.codigo }}</dd>
+    <dt class="col-4">Vendedor</dt>
+    <dd class="col-8">{{ vendedor }}</dd>
+    <dt class="col-4">Mes</dt>
+    <dd class="col-8">{{ mesTexto }}</dd>
+  </dl>
+  <table class="table table-sm mb-0">
+    <thead>
+      <tr>
+        <th scope="col">Fecha</th>
+        <th scope="col" class="text-end">Monto</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (v of cliente.ventas; track v.id) {
+      <tr>
+        <td>{{ formatearFecha(v.fecha) }}</td>
+        <td class="text-end">{{ formatearPesos(v.monto) }}</td>
+      </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr class="fw-bold">
+        <td>{{ cliente.cantidadVentas }} {{ cliente.cantidadVentas === 1 ? 'venta' : 'ventas' }}</td>
+        <td class="text-end">{{ formatearPesos(cliente.total) }}</td>
+      </tr>
+    </tfoot>
+  </table>
+  }
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-outline-secondary" (click)="cerrar()">Cerrar</button>
+</div>

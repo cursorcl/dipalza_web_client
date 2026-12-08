@@ -1,5 +1,5 @@
-import { By } from '@angular/platform-browser';
-import { DatatableComponent } from '@swimlane/ngx-datatable';
+import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
+import { VentasClienteDialogComponent } from '../ventas-cliente-dialog/ventas-cliente-dialog.component';
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -115,16 +115,25 @@ describe('ReporteClientesComponent', () => {
     expect(texto()).toContain('Sin ventas para los filtros seleccionados');
   });
 
-  it('alExpandirUnCliente_muestraFechaYMontoDeSusVentas', () => {
+  it('elOjo_abreUnDialogoConLasVentasDelCliente', () => {
     crear(conDatos);
-    const tabla = fixture.debugElement.query(By.directive(DatatableComponent)).componentInstance as DatatableComponent;
-    fixture.componentInstance.alternarDetalle(tabla, conDatos.vendedores[0].clientes[0]);
-    fixture.detectChanges();
-    const detalle = fixture.nativeElement.querySelector('.detalle-ventas') as HTMLElement;
-    expect(detalle.textContent).toContain('01-12-2026');
-    expect(detalle.textContent).toContain('$ 60.000');
-    const contenedor = fixture.nativeElement.querySelector('.datatable-row-detail') as HTMLElement;
-    expect(contenedor.offsetHeight).toBeGreaterThan(0);
+    const modal = TestBed.inject(NgbModal);
+    const dialogo = {} as VentasClienteDialogComponent;
+    spyOn(modal, 'open').and.returnValue({ componentInstance: dialogo } as NgbModalRef);
+    (fixture.nativeElement.querySelector('.tblViewBtn') as HTMLButtonElement).click();
+    expect(modal.open).toHaveBeenCalledWith(VentasClienteDialogComponent, jasmine.any(Object));
+    expect(dialogo.cliente).toBe(conDatos.vendedores[0].clientes[0]);
+    expect(dialogo.vendedor).toBe('03 · Juan Pérez');
+    expect(dialogo.mes).toBe('2026-12');
+    expect(fixture.nativeElement.querySelector('.datatable-row-detail')).toBeNull();
+  });
+
+  it('exportar_esUnBotonEnLaFilaDeFiltros', () => {
+    crear(conDatos);
+    const boton = fixture.nativeElement.querySelector('#exportarPdf') as HTMLButtonElement;
+    expect(boton.textContent!.trim()).toBe('Exportar');
+    expect(boton.closest('.row')!.querySelector('#filtroCliente')).not.toBeNull();
+    expect(boton.disabled).toBeFalse();
   });
 
   it('vendedoresConElMismoCodigo_aparecenUnaSolaVezOrdenadosPorNombre', () => {

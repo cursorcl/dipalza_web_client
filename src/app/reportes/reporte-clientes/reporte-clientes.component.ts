@@ -4,18 +4,19 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { NgbNavModule, NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
-import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
+import { NgbModal, NgbNavModule, NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
+import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { VendedorService } from 'app/mapa/vendedor.service';
 import { VendedorDTO } from 'app/mapa/models/model';
 import { RutaConduccion, RutasConduccionService } from 'app/rutas-conduccion/rutas-conduccion.service';
 import { formatearPesos } from 'app/metas/formato-metas';
 import { ReporteClientesService } from '../reporte-clientes.service';
-import { ClienteMes, ReporteClientesMes, SerieMensualVendedor } from '../models/reporte-clientes.models';
+import { ClienteMes, ReporteClientesMes, SerieMensualVendedor, VendedorMes } from '../models/reporte-clientes.models';
 import { colorVendedor } from 'app/mapa/vendor-color';
 import { conAtendidos, graficoMensual, nombreSerie } from '../grafico-mensual';
 import { generarPdfReporteClientes } from '../documento-reporte-clientes';
+import { VentasClienteDialogComponent } from '../ventas-cliente-dialog/ventas-cliente-dialog.component';
 import { GrupoVendedorMes, agruparPorVendedor, etiquetaVendedor, filasMes, formatearFecha, vendedoresUnicos } from '../agrupar-reporte';
 
 const DEBOUNCE_CLIENTE_MS = 400;
@@ -73,13 +74,12 @@ export class ReporteClientesComponent implements OnInit {
   readonly formatearPesos = formatearPesos;
   readonly formatearFecha = formatearFecha;
   readonly etiquetaVendedor = etiquetaVendedor;
-  /** Altura del detalle: encabezado más una línea por venta (ngx-datatable lo deja en 0 por defecto). */
-  readonly alturaDetalle = (fila?: ClienteMes): number => 48 + (fila?.ventas.length ?? 0) * 33;
 
   private servicio = inject(ReporteClientesService);
   private vendedorService = inject(VendedorService);
   private rutasService = inject(RutasConduccionService);
   private destroyRef = inject(DestroyRef);
+  private modal = inject(NgbModal);
 
   private carga$ = new Subject<void>();
   private cliente$ = new Subject<string>();
@@ -224,8 +224,13 @@ export class ReporteClientesComponent implements OnInit {
     generarPdfReporteClientes(this.reporte, filtros.join(' | ')).save(`clientes-por-vendedor-${this.reporte.mes}.pdf`);
   }
 
-  alternarDetalle(tabla: DatatableComponent, fila: ClienteMes): void {
-    tabla.rowDetail.toggleExpandRow(fila);
+  /** Abre un diálogo con las ventas del mes del cliente. */
+  verVentas(vendedor: VendedorMes, cliente: ClienteMes): void {
+    const ref = this.modal.open(VentasClienteDialogComponent, { scrollable: true });
+    const dialogo = ref.componentInstance as VentasClienteDialogComponent;
+    dialogo.cliente = cliente;
+    dialogo.vendedor = etiquetaVendedor(vendedor);
+    dialogo.mes = this.reporte?.mes ?? this.mes;
   }
 
   /** Aparece y desaparece con la pestaña y con los datos; al aparecer se ajusta al alto disponible. */

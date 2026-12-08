@@ -43,7 +43,12 @@
   height: 340px;
 }
 
-.contenedor-grafico .btn-info-colores {
+.zona-grafico {
+  position: relative;
+  min-height: 2rem;
+}
+
+.zona-grafico .btn-info-colores {
   position: absolute;
   top: 0;
   right: 0;
@@ -67,6 +72,7 @@
   width: 0.8rem;
   height: 0.8rem;
   margin-right: 0.5rem;
+  border: 1px solid rgba(0, 0, 0, 0.25);
   border-radius: 0.15rem;
   vertical-align: middle;
 }

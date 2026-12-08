@@ -147,8 +147,7 @@
                                     <div ngbDropdown class="d-block">
                                         <button id="semanalVendedor" type="button" ngbDropdownToggle
                                             class="btn btn-outline-secondary w-100 text-start selector-vendedor"
-                                            aria-labelledby="semanalVendedorEtiqueta"
-                                            [attr.aria-label]="'Vendedor: ' + (vendedorSemanalSeleccionado ? vendedorSemanalSeleccionado.nombre : 'Todos los vendedores')">
+                                            aria-labelledby="semanalVendedorEtiqueta semanalVendedor">
                                             @if (vendedorSemanalSeleccionado; as sel) {
                                             <span class="muestra-color" [style.background-color]="colorDe(sel)"></span>
                                             {{ sel.codigo }} · {{ sel.nombre }}
@@ -158,9 +157,11 @@
                                         </button>
                                         <div ngbDropdownMenu aria-labelledby="semanalVendedor" class="w-100">
                                             <button type="button" ngbDropdownItem [class.active]="!vendedorSemanal"
+                                                [attr.aria-current]="!vendedorSemanal ? 'true' : null"
                                                 (click)="elegirVendedorSemanal('')">Todos los vendedores</button>
                                             @for (v of vendedores; track v.codigo) {
                                             <button type="button" ngbDropdownItem [class.active]="v.codigo === vendedorSemanal"
+                                                [attr.aria-current]="v.codigo === vendedorSemanal ? 'true' : null"
                                                 (click)="elegirVendedorSemanal(v.codigo)">
                                                 <span class="muestra-color" [style.background-color]="colorDe(v)"></span>
                                                 {{ v.codigo }} · {{ v.nombre }}
@@ -185,18 +186,21 @@
                             @if (cargandoSemanal) {
                             <p class="text-muted" role="status">Cargando…</p>
                             }
-                            @if (configSemanal) {
-                            <div class="contenedor-grafico">
+                            <div class="zona-grafico">
                                 <button type="button" class="btn-info-colores" aria-label="Colores de los vendedores"
                                     [ngbPopover]="leyendaColores" popoverTitle="Colores de los vendedores"
-                                    triggers="mouseenter:mouseleave click" container="body" placement="bottom-end">
+                                    triggers="mouseenter:mouseleave click" autoClose="outside" container="body"
+                                    placement="bottom-end">
                                     <i class="fas fa-info-circle" aria-hidden="true"></i>
                                 </button>
-                                <canvas baseChart [data]="configSemanal.data" [options]="configSemanal.options" [type]="'line'"
-                                    [attr.aria-label]="'Clientes en cartera y atendidos por semana de ' + (vendedorSemanal || 'todos los vendedores')"
-                                    role="img"></canvas>
+                                @if (configSemanal) {
+                                <div class="contenedor-grafico">
+                                    <canvas baseChart [data]="configSemanal.data" [options]="configSemanal.options" [type]="'line'"
+                                        [attr.aria-label]="'Clientes en cartera y atendidos por semana de ' + (vendedorSemanal || 'todos los vendedores')"
+                                        role="img"></canvas>
+                                </div>
+                                }
                             </div>
-                            }
                         </ng-template>
                     </li>
                 </ul>

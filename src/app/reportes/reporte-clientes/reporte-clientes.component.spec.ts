@@ -3,7 +3,7 @@ import { DatatableComponent } from '@swimlane/ngx-datatable';
 import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ReporteClientesComponent } from './reporte-clientes.component';
 import { ReporteClientesService } from '../reporte-clientes.service';
 import { VendedorService } from 'app/mapa/vendedor.service';
@@ -291,10 +291,13 @@ describe('ReporteClientesComponent', () => {
       crearConPuntos();
       fixture.detectChanges();
       const boton = fixture.nativeElement.querySelector('#semanalVendedor') as HTMLElement;
-      expect(boton.getAttribute('aria-label')).toContain('Vendedor');
+      expect(boton.hasAttribute('aria-label')).toBeFalse();
+      expect(boton.getAttribute('aria-labelledby')).toBe('semanalVendedorEtiqueta semanalVendedor');
       const opciones = Array.from(fixture.nativeElement.querySelectorAll('[ngbDropdownItem]')) as HTMLElement[];
       expect(opciones.length).toBe(3);
       expect(opciones[0].textContent).toContain('Todos los vendedores');
+      expect(opciones[0].getAttribute('aria-current')).toBe('true');
+      expect(opciones[1].hasAttribute('aria-current')).toBeFalse();
       // Orden por nombre: Ana Soto (05, color automático) y luego Juan Pérez (03, #112233).
       expect(opciones[1].textContent).toContain('Ana Soto');
       expect((opciones[1].querySelector('.muestra-color') as HTMLElement).style.backgroundColor).not.toBe('');
@@ -309,6 +312,18 @@ describe('ReporteClientesComponent', () => {
       fixture.detectChanges();
       expect(c.vendedorSemanal).toBe('05');
       expect(servicio.semanal.calls.mostRecent().args[2]).toBe('05');
+    });
+
+    it('elIconoInfo_existeAunqueNoHayaDatosDelGrafico', () => {
+      crear(vacio, dosVendedores);
+      servicio.semanal.and.returnValue(throwError(() => new Error('x')));
+      const c = fixture.componentInstance;
+      c.activa = 2;
+      fixture.detectChanges();
+      c.alCambiarSemanal();
+      fixture.detectChanges();
+      expect(c.configSemanal).toBeNull();
+      expect(fixture.nativeElement.querySelector('[aria-label="Colores de los vendedores"]')).not.toBeNull();
     });
 
     it('elIconoInfo_existeYListaLosVendedoresConSuColor', () => {

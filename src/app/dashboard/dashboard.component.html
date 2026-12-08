@@ -29,7 +29,7 @@
 
         @if (datos; as d) {
         <div class="row g-3 fila-indicadores">
-            <div class="col-lg-4">
+            <div class="col-md-6 col-xl-3">
                 <div id="tarjetaVendido" class="card h-100 tarjeta-cifra tarjeta-vendido l-bg-orange">
                     <i class="fas fa-bullseye cifra-icono" aria-hidden="true"></i>
                     <div class="cifra-titulo">Vendido vs meta</div>
@@ -48,18 +48,31 @@
                     }
                 </div>
             </div>
-            <div class="col-lg-4">
+            <div class="col-md-6 col-xl-3">
                 <div id="tarjetaFacturas" class="card h-100 tarjeta-cifra l-bg-cyan">
                     <i class="fas fa-file-invoice cifra-icono" aria-hidden="true"></i>
                     <div class="cifra-titulo">Facturas emitidas</div>
                     <div class="cifra-valor">{{ cantidad(d.facturasEmitidas) }}</div>
                 </div>
             </div>
-            <div class="col-lg-4">
+            <div class="col-md-6 col-xl-3">
                 <div id="tarjetaClientes" class="card h-100 tarjeta-cifra l-bg-green">
                     <i class="fas fa-users cifra-icono" aria-hidden="true"></i>
                     <div class="cifra-titulo">Clientes atendidos</div>
                     <div class="cifra-valor">{{ cantidad(d.clientesAtendidos) }}</div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div id="tarjetaFaltantes" class="card h-100 tarjeta-cifra l-bg-red">
+                    <i class="fas fa-box-open cifra-icono" aria-hidden="true"></i>
+                    <div class="cifra-titulo">Faltantes · venta perdida</div>
+                    <div class="cifra-valor">{{ formatearPesos(d.ventaPerdida) }}</div>
+                    @if (d.cumplimiento !== null) {
+                    <div class="cifra-detalle">Cumplimiento de pedidos <strong>{{ porcentaje(d.cumplimiento) }}</strong></div>
+                    <div class="cifra-detalle">{{ d.lineasConFaltante }} {{ d.lineasConFaltante === 1 ? 'línea' : 'líneas' }} con faltante</div>
+                    } @else {
+                    <div class="cifra-detalle">Sin pedidos en el mes</div>
+                    }
                 </div>
             </div>
         </div>

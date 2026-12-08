@@ -6,4 +6,9 @@ export interface DashboardMes {
   avance: number | null;
   facturasEmitidas: number;
   clientesAtendidos: number;
+  /** Neto pedido que no se despachó por faltantes de stock. */
+  ventaPerdida: number;
+  /** % del neto pedido que se despachó; null si no hubo pedidos en el mes. */
+  cumplimiento: number | null;
+  lineasConFaltante: number;
 }

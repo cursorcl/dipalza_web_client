@@ -10,7 +10,8 @@ import { MetaVendedorFila, TableroEquipo, TableroMeta } from 'app/metas/models/m
 import { formatearPesos } from 'app/metas/formato-metas';
 
 const base: DashboardMes = {
-  mes: '2026-12', meta: 80000000, vendido: 62400000, avance: 78, facturasEmitidas: 412, clientesAtendidos: 318
+  mes: '2026-12', meta: 80000000, vendido: 62400000, avance: 78, facturasEmitidas: 412, clientesAtendidos: 318,
+  ventaPerdida: 1600, cumplimiento: 99.2, lineasConFaltante: 7
 };
 
 function tablero(periodo: string, meta: number | null = 1000): TableroMeta {
@@ -101,8 +102,33 @@ describe('DashboardComponent', () => {
   it('vendidoVsMeta_esLaPrimeraTarjetaDeLaFilaDeIndicadores', () => {
     crear();
     const tarjetas = Array.from(fixture.nativeElement.querySelectorAll('.fila-indicadores .card')) as HTMLElement[];
-    expect(tarjetas.map(t => t.id)).toEqual(['tarjetaVendido', 'tarjetaFacturas', 'tarjetaClientes']);
+    expect(tarjetas.map(t => t.id)).toEqual(['tarjetaVendido', 'tarjetaFacturas', 'tarjetaClientes', 'tarjetaFaltantes']);
     expect(tarjetas[0].textContent).toContain('Vendido vs meta');
+  });
+
+  it('tarjetaFaltantes_ventaPerdidaCumplimientoYLineas', () => {
+    crear();
+    const t = q('#tarjetaFaltantes')!.textContent!;
+    expect(t).toContain('Faltantes');
+    expect(t).toContain(formatearPesos(1600));
+    expect(t).toContain('99,2 %');
+    expect(t).toContain('7 líneas');
+  });
+
+  it('tarjetaFaltantes_sinPedidos_sinCumplimiento', () => {
+    crear({ ...base, ventaPerdida: 0, cumplimiento: null, lineasConFaltante: 0 });
+    const t = q('#tarjetaFaltantes')!.textContent!;
+    expect(t).toContain('Sin pedidos en el mes');
+    expect(t).not.toContain('líneas');
+  });
+
+  it('elPorcentajeDeAvanceSeVeSobreLaBarra', () => {
+    crear();
+    const pct = q('#tarjetaVendido .porcentaje')!;
+    expect(pct.textContent).toContain('78 %');
+    expect(getComputedStyle(pct).color).toBe('rgb(255, 255, 255)');
+    expect(parseFloat(getComputedStyle(pct).fontSize)).toBeGreaterThanOrEqual(20);
+    expect(getComputedStyle(q('#tarjetaVendido .progress')!).height).not.toBe('0px');
   });
 
   it('metasPorVendedor_vaAlFinalDeLaPagina', () => {

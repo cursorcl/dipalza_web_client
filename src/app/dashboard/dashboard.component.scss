@@ -84,20 +84,23 @@
 // Vendido vs meta: además de la cifra, la meta y la barra de avance dentro de la tarjeta.
 .tarjeta-vendido {
   .de-meta {
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.9);
     font-size: 0.95rem;
   }
 
   .fila-avance {
     display: flex;
     align-items: center;
+    align-self: stretch;
     gap: 0.75rem;
-    width: 100%;
-    margin-top: 0.5rem;
+    margin-top: 0.6rem;
 
     .progress {
-      height: 0.6rem;
-      background-color: rgba(255, 255, 255, 0.35);
+      flex: 1 1 auto;
+      height: 0.9rem;
+      border-radius: 0.45rem;
+      // Pista oscura y barra blanca: se distinguen bien sobre el fondo de color de la tarjeta.
+      background-color: rgba(0, 0, 0, 0.25);
     }
 
     .progress-bar {
@@ -105,9 +108,15 @@
     }
 
     .porcentaje {
-      font-size: 1.1rem;
+      color: #fff;
+      font-size: 1.4rem;
       font-weight: 700;
       white-space: nowrap;
     }
   }
+}
+
+.cifra-detalle {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.9rem;
 }

@@ -1,4 +1,4 @@
-import { conAtendidos, etiquetaMes, etiquetaTooltip, graficoMensual } from './grafico-mensual';
+import { conAtendidos, etiquetaMes, etiquetaTooltip, graficoMensual, sinAtender, transparentar } from './grafico-mensual';
 import { SerieMensualVendedor } from './models/reporte-clientes.models';
 
 const series: SerieMensualVendedor[] = [
@@ -59,11 +59,48 @@ describe('conAtendidos', () => {
 describe('tooltip de la barra', () => {
   it('muestraAtendidosYCarteraDelMes', () => {
     const label = (graficoMensual(series, colorDe).options!.plugins!.tooltip!.callbacks as any).label;
-    expect(label({ dataset: { label: '005 · Ana' }, parsed: { y: 12 }, datasetIndex: 0, dataIndex: 0 }))
+    expect(label({ datasetIndex: 0, dataIndex: 0 }))
       .toEqual(['005 · Ana', 'Atendidos: 12', 'Cartera: 40 clientes']);
   });
 
   it('mesSinFoto_diceSinRegistro', () => {
     expect(etiquetaTooltip('005 · Ana', 15, null)).toEqual(['005 · Ana', 'Atendidos: 15', 'Cartera: sin registro']);
+  });
+});
+
+describe('graficoMensual con cartera apilada', () => {
+  it('sinCartera_unaBarraPorVendedor', () => {
+    expect(graficoMensual(series, colorDe).data.datasets.length).toBe(2);
+  });
+
+  it('conCartera_apilaElRestoDeLaCarteraSobreLosAtendidosDelMismoVendedor', () => {
+    const c = graficoMensual(series, colorDe, true);
+    const ds = c.data.datasets as any[];
+    expect(ds.map(d => d.label)).toEqual(['005 · Ana', '005 · Ana (sin atender)', '010', '010 (sin atender)']);
+    expect(ds.map(d => d.stack)).toEqual(['005', '005', '010', '010']);
+    expect(ds[1].data).toEqual([28, null]);
+    expect(ds[3].data).toEqual([9, 7]);
+    expect(ds[1].backgroundColor).toBe('#ff00004d');
+    expect((c.options!.scales as any).y.stacked).toBeTrue();
+    expect((c.options!.scales as any).x.stacked).toBeTrue();
+  });
+
+  it('conCartera_elTooltipDeLaParteSinAtenderMuestraElMismoDetalle', () => {
+    const label = (graficoMensual(series, colorDe, true).options!.plugins!.tooltip!.callbacks as any).label;
+    expect(label({ datasetIndex: 3, dataIndex: 1 })).toEqual(['010', 'Atendidos: 3', 'Cartera: 10 clientes']);
+  });
+});
+
+describe('sinAtender y transparentar', () => {
+  it('sinAtender_nuncaNegativoYNullSinFoto', () => {
+    expect(sinAtender(10, 3)).toBe(7);
+    expect(sinAtender(2, 5)).toBe(0);
+    expect(sinAtender(null, 5)).toBeNull();
+  });
+
+  it('transparentar_hexYHsl', () => {
+    expect(transparentar('#112233')).toBe('#1122334d');
+    expect(transparentar('hsl(36, 70%, 50%)')).toBe('hsla(36, 70%, 50%, 0.3)');
+    expect(transparentar('red')).toBe('red');
   });
 });

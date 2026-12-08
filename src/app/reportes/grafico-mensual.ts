@@ -25,34 +25,64 @@ export function conAtendidos(series: SerieMensualVendedor[]): SerieMensualVended
   return series.filter(s => s.puntos.some(p => p.atendidos > 0));
 }
 
+/** Mismo color con transparencia (acepta '#rrggbb' y 'hsl(h, s%, l%)'); otro formato se devuelve igual. */
+export function transparentar(color: string, alfa = 0.3): string {
+  if (/^#[0-9a-f]{6}$/i.test(color)) {
+    return color + Math.round(alfa * 255).toString(16).padStart(2, '0');
+  }
+  const hsl = color.match(/^hsl\((.+)\)$/i);
+  return hsl ? `hsla(${hsl[1]}, ${alfa})` : color;
+}
+
+/** Clientes de la cartera sin atender en el mes (null si no hay foto; nunca negativo). */
+export function sinAtender(cartera: number | null, atendidos: number): number | null {
+  return cartera === null ? null : Math.max(cartera - atendidos, 0);
+}
+
 /**
  * Barras agrupadas por mes: una barra por vendedor, en su color, con los clientes distintos atendidos.
- * Sin leyenda en el gráfico: los colores se explican en el (i) de la página.
+ * Con `conCartera`, encima de los atendidos se apila (mismo color, translúcido) el resto de su cartera,
+ * así la altura total de la barra es la cartera del mes. Sin leyenda: los colores se explican en el (i).
  */
-export function graficoMensual(series: SerieMensualVendedor[], colorDe: (s: SerieMensualVendedor) => string):
-  ChartConfiguration<'bar'> {
+export function graficoMensual(series: SerieMensualVendedor[], colorDe: (s: SerieMensualVendedor) => string,
+  conCartera = false): ChartConfiguration<'bar'> {
   const meses = series[0]?.puntos.map(p => p.mes) ?? [];
+  // Vendedor de cada dataset, para el tooltip (con cartera hay dos datasets por vendedor).
+  const serieDe: SerieMensualVendedor[] = [];
+  const datasets = series.flatMap(s => {
+    const color = colorDe(s);
+    const pila = [{
+      label: nombreSerie(s), data: s.puntos.map(p => p.atendidos) as (number | null)[],
+      backgroundColor: color, borderColor: color, stack: s.codigoVendedor
+    }];
+    if (conCartera) {
+      pila.push({
+        label: `${nombreSerie(s)} (sin atender)`, data: s.puntos.map(p => sinAtender(p.cartera, p.atendidos)),
+        backgroundColor: transparentar(color), borderColor: color, stack: s.codigoVendedor
+      });
+    }
+    pila.forEach(() => serieDe.push(s));
+    return pila;
+  });
   return {
     type: 'bar',
-    data: {
-      labels: meses.map(etiquetaMes),
-      datasets: series.map(s => {
-        const color = colorDe(s);
-        return { label: nombreSerie(s), data: s.puntos.map(p => p.atendidos), backgroundColor: color, borderColor: color };
-      })
-    },
+    data: { labels: meses.map(etiquetaMes), datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        y: { beginAtZero: true, ticks: { precision: 0 } }
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
       },
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (c) => etiquetaTooltip(c.dataset.label ?? '', c.parsed.y ?? 0,
-              series[c.datasetIndex]?.puntos[c.dataIndex]?.cartera ?? null)
+            label: (c) => {
+              const s = serieDe[c.datasetIndex];
+              const punto = s?.puntos[c.dataIndex];
+              return etiquetaTooltip(s ? nombreSerie(s) : '', punto?.atendidos ?? 0, punto?.cartera ?? null);
+            }
           }
         }
       }

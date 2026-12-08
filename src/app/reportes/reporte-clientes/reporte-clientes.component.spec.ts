@@ -307,6 +307,30 @@ describe('ReporteClientesComponent', () => {
       expect(c.itemsLeyenda.map(i => i.codigo)).not.toContain('003');
     });
 
+    it('mostrarCartera_apilaLaCarteraSinVolverAPedirDatos', () => {
+      const c = crearConSeries();
+      const llamadas = servicio.mensual.calls.count();
+      const interruptor = fixture.nativeElement.querySelector('#mensualCartera') as HTMLInputElement;
+      expect(interruptor.checked).toBeFalse();
+      interruptor.click();
+      fixture.detectChanges();
+      expect(c.mostrarCartera).toBeTrue();
+      expect(c.configMensual?.data.datasets.length).toBe(6);
+      expect(servicio.mensual.calls.count()).toBe(llamadas);
+      c.mostrarCartera = false;
+      c.alCambiarCartera();
+      expect(c.configMensual?.data.datasets.length).toBe(3);
+    });
+
+    it('mostrarCartera_seMantieneAlCambiarElRango', () => {
+      const c = crearConSeries();
+      c.mostrarCartera = true;
+      c.alCambiarCartera();
+      c.meses = 6;
+      c.alCambiarMensual();
+      expect(c.configMensual?.data.datasets.length).toBe(6);
+    });
+
     it('sinSeries_laLeyendaUsaElPadron', () => {
       const c = crearConSeries([]);
       expect(c.itemsLeyenda.map(i => i.nombre)).toEqual(['05 · Ana Soto', '03 · Juan Pérez']);

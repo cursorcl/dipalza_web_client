@@ -151,6 +151,14 @@
                                         }
                                     </select>
                                 </div>
+                                <div class="col-md-3 form-group d-flex align-items-end">
+                                    <div class="form-check form-switch mb-2">
+                                        <input id="mensualCartera" name="mensualCartera" type="checkbox" role="switch"
+                                            class="form-check-input" [(ngModel)]="mostrarCartera"
+                                            (ngModelChange)="alCambiarCartera()">
+                                        <label for="mensualCartera" class="form-check-label">Mostrar cartera</label>
+                                    </div>
+                                </div>
                             </div>
                             @if (errorMensual) {
                             <div class="alert alert-danger" role="alert">{{ errorMensual }}</div>
@@ -186,7 +194,8 @@
                         <li><span class="muestra-color" [style.background-color]="item.color"></span>{{ item.nombre }}</li>
                         }
                     </ul>
-                    <small class="text-muted">Cada barra son los clientes distintos atendidos por el vendedor en el mes.</small>
+                    <small class="text-muted">Cada barra son los clientes distintos atendidos por el vendedor en el mes.
+                        Con "Mostrar cartera", la parte translúcida es el resto de su cartera (sin atender).</small>
                 </ng-template>
                 <div [ngbNavOutlet]="nav"></div>
             </div>

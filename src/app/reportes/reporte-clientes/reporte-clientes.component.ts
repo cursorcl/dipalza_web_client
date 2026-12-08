@@ -47,6 +47,8 @@ export class ReporteClientesComponent implements OnInit {
   /** Estado de la pestaña 2 (vive aquí porque ngbNav destruye el contenido oculto). */
   meses = MESES_POR_DEFECTO;
   readonly opcionesMeses = [6, 12, 24];
+  /** Apila sobre los atendidos el resto de la cartera de cada vendedor. */
+  mostrarCartera = false;
   seriesMensual: SerieMensualVendedor[] = [];
   configMensual: ChartConfiguration<'bar'> | null = null;
   cargandoMensual = true;
@@ -115,7 +117,7 @@ export class ReporteClientesComponent implements OnInit {
       )
       .subscribe(series => {
         this.seriesMensual = conAtendidos(series ?? []);
-        this.configMensual = series ? graficoMensual(this.seriesMensual, s => this.colorSerie(s)) : null;
+        this.configMensual = series ? this.armarGrafico() : null;
         this.cargandoMensual = false;
       });
 
@@ -134,7 +136,7 @@ export class ReporteClientesComponent implements OnInit {
         this.vendedores = vendedoresUnicos(v);
         // Si el gráfico llegó antes que el padrón, se rearma con los colores elegidos.
         if (this.configMensual) {
-          this.configMensual = graficoMensual(this.seriesMensual, s => this.colorSerie(s));
+          this.configMensual = this.armarGrafico();
         }
       });
     this.rutasService.listarRutas()
@@ -146,6 +148,17 @@ export class ReporteClientesComponent implements OnInit {
 
   alCambiarFiltro(): void {
     this.carga$.next();
+  }
+
+  /** Rearma el gráfico con lo ya cargado (p. ej. al mostrar u ocultar la cartera). */
+  alCambiarCartera(): void {
+    if (this.configMensual) {
+      this.configMensual = this.armarGrafico();
+    }
+  }
+
+  private armarGrafico(): ChartConfiguration<'bar'> {
+    return graficoMensual(this.seriesMensual, s => this.colorSerie(s), this.mostrarCartera);
   }
 
   alCambiarMensual(): void {

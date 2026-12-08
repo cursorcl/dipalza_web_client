@@ -28,6 +28,8 @@ export class ReporteClientesComponent implements OnInit {
   vendedor = '';
   ruta = '';
   cliente = '';
+  /** Texto visible del filtro cliente (el filtro enviado, `cliente`, se actualiza tras el debounce). */
+  textoCliente = '';
   textoBusqueda = '';
 
   vendedores: VendedorDTO[] = [];
@@ -41,6 +43,8 @@ export class ReporteClientesComponent implements OnInit {
 
   readonly formatearPesos = formatearPesos;
   readonly formatearFecha = formatearFecha;
+  /** Altura del detalle: encabezado más una línea por venta (ngx-datatable lo deja en 0 por defecto). */
+  readonly alturaDetalle = (fila?: ClienteMes): number => 48 + (fila?.ventas.length ?? 0) * 33;
 
   private servicio = inject(ReporteClientesService);
   private vendedorService = inject(VendedorService);
@@ -92,6 +96,7 @@ export class ReporteClientesComponent implements OnInit {
   }
 
   alEscribirCliente(texto: string): void {
+    this.textoCliente = texto;
     this.cliente$.next(texto);
   }
 

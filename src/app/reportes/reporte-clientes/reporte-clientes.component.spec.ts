@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { DatatableComponent } from '@swimlane/ngx-datatable';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -102,5 +104,30 @@ describe('ReporteClientesComponent', () => {
     const grupos = fixture.componentInstance.grupos;
     expect(grupos.length).toBe(1);
     expect(grupos[0].clientes.map(c => c.razon)).toEqual(['Beto']);
+  });
+
+  it('alExpandirUnCliente_muestraFechaYMontoDeSusVentas', () => {
+    crear(conDatos);
+    const tabla = fixture.debugElement.query(By.directive(DatatableComponent)).componentInstance as DatatableComponent;
+    fixture.componentInstance.alternarDetalle(tabla, conDatos.vendedores[0].clientes[0]);
+    fixture.detectChanges();
+    const detalle = fixture.nativeElement.querySelector('.detalle-ventas') as HTMLElement;
+    expect(detalle.textContent).toContain('01-12-2026');
+    expect(detalle.textContent).toContain('$ 60.000');
+    const contenedor = fixture.nativeElement.querySelector('.datatable-row-detail') as HTMLElement;
+    expect(contenedor.offsetHeight).toBeGreaterThan(0);
+  });
+
+  it('alVolverALaPestana_losFiltrosDeTextoConservanSuValor', () => {
+    crear(conDatos);
+    const c = fixture.componentInstance;
+    c.alEscribirCliente('ana');
+    c.buscar('bet');
+    c.activa = 2;
+    fixture.detectChanges();
+    c.activa = 1;
+    fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('#filtroCliente') as HTMLInputElement).value).toBe('ana');
+    expect((fixture.nativeElement.querySelector('#buscar') as HTMLInputElement).value).toBe('bet');
   });
 });

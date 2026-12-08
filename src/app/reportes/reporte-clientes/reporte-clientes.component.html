@@ -46,6 +46,7 @@
                                     <label for="filtroCliente" class="col-form-label">Cliente</label>
                                     <input id="filtroCliente" name="cliente" type="search" class="form-control"
                                         autocomplete="off" placeholder="Razón social o RUT"
+                                        [value]="textoCliente"
                                         (input)="alEscribirCliente($any($event.target).value)">
                                 </div>
                             </div>
@@ -54,7 +55,7 @@
                                     <div class="d-flex">
                                         <label for="buscar" class="col-form-label msr-3">Buscar:</label>
                                         <input id="buscar" name="buscar" type="search" class="form-control"
-                                            autocomplete="off" (input)="buscar($any($event.target).value)">
+                                            autocomplete="off" [value]="textoBusqueda" (input)="buscar($any($event.target).value)">
                                     </div>
                                 </div>
                             </div>
@@ -81,7 +82,7 @@
                                 <ngx-datatable #tabla class="material" [rows]="g.clientes" columnMode="force"
                                     [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
                                     [scrollbarH]="scrollBarHorizontal">
-                                    <ngx-datatable-row-detail>
+                                    <ngx-datatable-row-detail [rowHeight]="alturaDetalle">
                                         <ng-template let-row="row" ngx-datatable-row-detail-template>
                                             <div class="detalle-ventas">
                                                 <table class="table table-sm mb-0">

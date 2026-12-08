@@ -31,4 +31,18 @@ describe('graficoSemanal', () => {
     const y = graficoSemanal(puntos).options?.scales?.['y'] as { beginAtZero?: boolean };
     expect(y.beginAtZero).toBeTrue();
   });
+
+  it('conColor_ambasSeriesLoUsanYSoloAtendidosVaPunteada', () => {
+    const [cartera, atendidos] = graficoSemanal(puntos, '#ff0000').data.datasets as any[];
+    expect(cartera.borderColor).toBe('#ff0000');
+    expect(atendidos.borderColor).toBe('#ff0000');
+    expect(cartera.borderDash).toBeUndefined();
+    expect(atendidos.borderDash).toEqual([6, 4]);
+  });
+
+  it('sinColor_usaElNeutroGris', () => {
+    const [cartera, atendidos] = graficoSemanal(puntos).data.datasets as any[];
+    expect(cartera.borderColor).toBe('#6c757d');
+    expect(atendidos.borderColor).toBe('#6c757d');
+  });
 });

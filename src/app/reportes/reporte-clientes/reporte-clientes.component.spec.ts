@@ -1,5 +1,6 @@
 import { By } from '@angular/platform-browser';
 import { DatatableComponent } from '@swimlane/ngx-datatable';
+import { ApplicationRef } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -9,6 +10,7 @@ import { VendedorService } from 'app/mapa/vendedor.service';
 import { RutasConduccionService } from 'app/rutas-conduccion/rutas-conduccion.service';
 import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 import { VendedorDTO } from 'app/mapa/models/model';
+import { colorVendedor } from 'app/mapa/vendor-color';
 import { PuntoSemanal, ReporteClientesMes } from '../models/reporte-clientes.models';
 
 const vacio: ReporteClientesMes = { mes: '2026-12', cantidadClientes: 0, cantidadVentas: 0, total: 0, vendedores: [] };
@@ -96,18 +98,15 @@ describe('ReporteClientesComponent', () => {
     expect(tablas.toLowerCase()).not.toContain('ruta');
   });
 
+  it('pestanaMes_noTieneBuscadorLocal', () => {
+    crear(conDatos);
+    expect(fixture.nativeElement.querySelector('#buscar')).toBeNull();
+    expect(texto()).not.toContain('Buscar:');
+  });
+
   it('conRespuestaVacia_muestraMensajeSinVentas', () => {
     crear(vacio);
     expect(texto()).toContain('Sin ventas para los filtros seleccionados');
-  });
-
-  it('elBuscadorFiltraClientesPorRazon', () => {
-    crear(conDatos);
-    fixture.componentInstance.buscar('bet');
-    fixture.detectChanges();
-    const grupos = fixture.componentInstance.grupos;
-    expect(grupos.length).toBe(1);
-    expect(grupos[0].clientes.map(c => c.razon)).toEqual(['Beto']);
   });
 
   it('alExpandirUnCliente_muestraFechaYMontoDeSusVentas', () => {
@@ -157,7 +156,7 @@ describe('ReporteClientesComponent', () => {
     expect(c.puedeExportar).toBeFalse();
   });
 
-  it('conNombreOrazonNulos_noMuestraNullYElBuscadorNoFalla', () => {
+  it('conNombreOrazonNulos_noMuestraNull', () => {
     const conNulos: ReporteClientesMes = {
       ...conDatos,
       vendedores: [{
@@ -166,9 +165,6 @@ describe('ReporteClientesComponent', () => {
       }]
     };
     crear(conNulos);
-    const c = fixture.componentInstance;
-    expect(() => c.buscar('x')).not.toThrow();
-    c.buscar('');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.encabezado-vendedor .vendedor-nombre').textContent.trim()).toBe('03');
     expect(texto()).not.toContain('null');
@@ -178,13 +174,11 @@ describe('ReporteClientesComponent', () => {
     crear(conDatos);
     const c = fixture.componentInstance;
     c.alEscribirCliente('ana');
-    c.buscar('bet');
     c.activa = 2;
     fixture.detectChanges();
     c.activa = 1;
     fixture.detectChanges();
     expect((fixture.nativeElement.querySelector('#filtroCliente') as HTMLInputElement).value).toBe('ana');
-    expect((fixture.nativeElement.querySelector('#buscar') as HTMLInputElement).value).toBe('bet');
   });
 
   describe('evolucion semanal', () => {
@@ -236,14 +230,29 @@ describe('ReporteClientesComponent', () => {
       expect(servicio.semanal.calls.mostRecent().args[2]).toBeUndefined();
     });
 
-    it('conPuntos_armaElGraficoYAlVolverALaPestanaConservaVendedorYRango', async () => {
-      crear(vacio);
-      const puntos: PuntoSemanal[] = [{ semana: '2026-12-07', cartera: 10, atendidos: 4 }];
+    const dosVendedores: VendedorDTO[] = [
+      { codigo: '03', tipo: 'V', nombre: 'Juan Pérez', color: '#112233' },
+      { codigo: '05', tipo: 'V', nombre: 'Ana Soto' }
+    ];
+    const puntos: PuntoSemanal[] = [{ semana: '2026-12-07', cartera: 10, atendidos: 4 }];
+
+    function crearConPuntos() {
+      crear(vacio, dosVendedores);
       servicio.semanal.and.returnValue(of(puntos));
       const c = fixture.componentInstance;
-      c.vendedorSemanal = '03';
-      c.semanas = 52;
       c.activa = 2;
+      fixture.detectChanges();
+      return c;
+    }
+
+    function color(c: ReporteClientesComponent, i: number): unknown {
+      return (c.configSemanal!.data.datasets[i] as { borderColor?: unknown }).borderColor;
+    }
+
+    it('conPuntos_armaElGraficoYAlVolverALaPestanaConservaVendedorYRango', () => {
+      const c = crearConPuntos();
+      c.elegirVendedorSemanal('03');
+      c.semanas = 52;
       c.alCambiarSemanal();
       fixture.detectChanges();
       expect(c.configSemanal?.data.datasets.length).toBe(2);
@@ -252,19 +261,71 @@ describe('ReporteClientesComponent', () => {
       fixture.detectChanges();
       c.activa = 2;
       fixture.detectChanges();
-      await fixture.whenStable(); // ngModel aplica el valor al select de forma asíncrona
-      expect((fixture.nativeElement.querySelector('#semanalVendedor') as HTMLSelectElement).selectedOptions[0].textContent)
-        .toContain('Juan Pérez');
+      expect(fixture.nativeElement.querySelector('#semanalVendedor').textContent).toContain('Juan Pérez');
       expect(c.semanas).toBe(52);
       expect(fixture.nativeElement.querySelector('canvas')).not.toBeNull();
     });
 
-    it('selectorDeVendedorTieneLaOpcionTodosLosVendedores', () => {
-      crear(vacio);
-      fixture.componentInstance.activa = 2;
+    it('alElegirVendedor_elGraficoUsaSuColorElegido', () => {
+      const c = crearConPuntos();
+      c.elegirVendedorSemanal('03');
+      expect(color(c, 0)).toBe('#112233');
+      expect(color(c, 1)).toBe('#112233');
+    });
+
+    it('vendedorSinColorElegido_usaElAutomaticoDelMapa', () => {
+      const c = crearConPuntos();
+      c.elegirVendedorSemanal('05');
+      expect(color(c, 0)).toBe(colorVendedor(dosVendedores, '05', 'V'));
+    });
+
+    it('conTodos_usaElNeutro', () => {
+      const c = crearConPuntos();
+      c.elegirVendedorSemanal('03');
+      c.elegirVendedorSemanal('');
+      expect(color(c, 0)).toBe('#6c757d');
+      expect(color(c, 1)).toBe('#6c757d');
+    });
+
+    it('elDropdownTieneTodosYUnaMuestraDeColorPorVendedor', () => {
+      crearConPuntos();
       fixture.detectChanges();
-      const sel = fixture.nativeElement.querySelector('#semanalVendedor') as HTMLSelectElement;
-      expect(sel.options[0].textContent).toContain('Todos los vendedores');
+      const boton = fixture.nativeElement.querySelector('#semanalVendedor') as HTMLElement;
+      expect(boton.getAttribute('aria-label')).toContain('Vendedor');
+      const opciones = Array.from(fixture.nativeElement.querySelectorAll('[ngbDropdownItem]')) as HTMLElement[];
+      expect(opciones.length).toBe(3);
+      expect(opciones[0].textContent).toContain('Todos los vendedores');
+      // Orden por nombre: Ana Soto (05, color automático) y luego Juan Pérez (03, #112233).
+      expect(opciones[1].textContent).toContain('Ana Soto');
+      expect((opciones[1].querySelector('.muestra-color') as HTMLElement).style.backgroundColor).not.toBe('');
+      expect(opciones[2].textContent).toContain('Juan Pérez');
+      expect((opciones[2].querySelector('.muestra-color') as HTMLElement).style.backgroundColor).toBe('rgb(17, 34, 51)');
+    });
+
+    it('elegirUnaOpcionDelDropdown_aplicaElVendedor', () => {
+      const c = crearConPuntos();
+      const opciones = Array.from(fixture.nativeElement.querySelectorAll('[ngbDropdownItem]')) as HTMLElement[];
+      opciones[1].click();
+      fixture.detectChanges();
+      expect(c.vendedorSemanal).toBe('05');
+      expect(servicio.semanal.calls.mostRecent().args[2]).toBe('05');
+    });
+
+    it('elIconoInfo_existeYListaLosVendedoresConSuColor', () => {
+      crearConPuntos();
+      const info = fixture.nativeElement.querySelector('[aria-label="Colores de los vendedores"]') as HTMLElement;
+      expect(info).not.toBeNull();
+      info.click();
+      fixture.detectChanges();
+      TestBed.inject(ApplicationRef).tick();
+      const popover = document.querySelector('ngb-popover-window') as HTMLElement;
+      expect(popover).not.toBeNull();
+      expect(popover.textContent).toContain('03');
+      expect(popover.textContent).toContain('Juan Pérez');
+      expect(popover.textContent).toContain('Ana Soto');
+      expect(popover.textContent).toContain('continua');
+      expect(popover.textContent).toContain('punteada');
+      expect(popover.querySelectorAll('.muestra-color').length).toBe(2);
     });
   });
 });

@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ChartConfiguration } from 'chart.js';
 import { BaseChartDirective } from 'ng2-charts';
-import { NgbNavModule } from '@ng-bootstrap/ng-bootstrap';
+import { NgbDropdownModule, NgbNavModule, NgbPopoverModule } from '@ng-bootstrap/ng-bootstrap';
 import { DatatableComponent, NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { VendedorService } from 'app/mapa/vendedor.service';
@@ -13,7 +13,8 @@ import { RutaConduccion, RutasConduccionService } from 'app/rutas-conduccion/rut
 import { formatearPesos } from 'app/metas/formato-metas';
 import { ReporteClientesService } from '../reporte-clientes.service';
 import { ClienteMes, ReporteClientesMes } from '../models/reporte-clientes.models';
-import { graficoSemanal } from '../grafico-semanal';
+import { colorVendedor } from 'app/mapa/vendor-color';
+import { COLOR_NEUTRO, graficoSemanal } from '../grafico-semanal';
 import { generarPdfReporteClientes } from '../documento-reporte-clientes';
 import { GrupoVendedorMes, agruparPorVendedor, etiquetaVendedor, filasMes, formatearFecha, vendedoresUnicos } from '../agrupar-reporte';
 
@@ -22,7 +23,7 @@ const SEMANAS_POR_DEFECTO = 12;
 
 @Component({
   selector: 'app-reporte-clientes',
-  imports: [RouterLink, FormsModule, NgbNavModule, NgxDatatableModule, BaseChartDirective],
+  imports: [RouterLink, FormsModule, NgbNavModule, NgbDropdownModule, NgbPopoverModule, NgxDatatableModule, BaseChartDirective],
   templateUrl: './reporte-clientes.component.html',
   styleUrl: './reporte-clientes.component.scss'
 })
@@ -35,7 +36,6 @@ export class ReporteClientesComponent implements OnInit {
   cliente = '';
   /** Texto visible del filtro cliente (el filtro enviado, `cliente`, se actualiza tras el debounce). */
   textoCliente = '';
-  textoBusqueda = '';
 
   /** Estado de la pestaña 2 (vive aquí porque ngbNav destruye el contenido oculto). */
   vendedorSemanal = '';
@@ -91,7 +91,7 @@ export class ReporteClientesComponent implements OnInit {
       .subscribe(r => {
         this.reporte = r;
         this.cargando = false;
-        this.aplicarBusqueda();
+        this.grupos = r ? agruparPorVendedor(r, filasMes(r)) : [];
       });
 
     this.semanal$
@@ -107,7 +107,7 @@ export class ReporteClientesComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(puntos => {
-        this.configSemanal = puntos ? graficoSemanal(puntos) : null;
+        this.configSemanal = puntos ? graficoSemanal(puntos, this.colorSemanal) : null;
         this.cargandoSemanal = false;
       });
 
@@ -143,17 +143,31 @@ export class ReporteClientesComponent implements OnInit {
     this.cliente$.next(texto);
   }
 
-  /** Buscador local por razón social; no vuelve a consultar al servidor. */
-  buscar(texto: string): void {
-    this.textoBusqueda = texto;
-    this.aplicarBusqueda();
+  /** Elige el vendedor de la evolución semanal ('' = todos) y recarga el gráfico. */
+  elegirVendedorSemanal(codigo: string): void {
+    this.vendedorSemanal = codigo;
+    this.alCambiarSemanal();
+  }
+
+  /** Color de las líneas: el del vendedor elegido (igual que en el mapa) o el neutro con "Todos". */
+  get colorSemanal(): string {
+    const v = this.vendedores.find(x => x.codigo === this.vendedorSemanal);
+    return v ? colorVendedor(this.vendedores, v.codigo, v.tipo) : COLOR_NEUTRO;
+  }
+
+  colorDe(v: VendedorDTO): string {
+    return colorVendedor(this.vendedores, v.codigo, v.tipo);
+  }
+
+  get vendedorSemanalSeleccionado(): VendedorDTO | undefined {
+    return this.vendedores.find(x => x.codigo === this.vendedorSemanal);
   }
 
   get puedeExportar(): boolean {
     return !this.cargando && !!this.reporte && this.reporte.vendedores.length > 0;
   }
 
-  /** Descarga el reporte completo del servidor (no el filtrado por el buscador local). */
+  /** Descarga el reporte completo del servidor. */
   exportarPdf(): void {
     if (!this.puedeExportar || !this.reporte) {
       return;
@@ -180,16 +194,6 @@ export class ReporteClientesComponent implements OnInit {
   @HostListener('window:resize')
   alCambiarTamano(): void {
     this.scrollBarHorizontal = window.innerWidth < 1200;
-  }
-
-  private aplicarBusqueda(): void {
-    if (!this.reporte) {
-      this.grupos = [];
-      return;
-    }
-    const q = this.textoBusqueda.trim().toLowerCase();
-    const filas = filasMes(this.reporte).filter(f => !q || (f.cliente.razon ?? '').toLowerCase().includes(q));
-    this.grupos = agruparPorVendedor(this.reporte, filas);
   }
 }
 

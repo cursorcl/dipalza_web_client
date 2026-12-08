@@ -42,3 +42,31 @@
   position: relative;
   height: 340px;
 }
+
+.contenedor-grafico .btn-info-colores {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #6c757d;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.selector-vendedor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muestra-color {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.5rem;
+  border-radius: 0.15rem;
+  vertical-align: middle;
+}

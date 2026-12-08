@@ -50,16 +50,6 @@
                                         (input)="alEscribirCliente($any($event.target).value)">
                                 </div>
                             </div>
-                            <div class="form-group row">
-                                <div class="col-sm-4">
-                                    <div class="d-flex">
-                                        <label for="buscar" class="col-form-label msr-3">Buscar:</label>
-                                        <input id="buscar" name="buscar" type="search" class="form-control"
-                                            autocomplete="off" [value]="textoBusqueda" (input)="buscar($any($event.target).value)">
-                                    </div>
-                                </div>
-                            </div>
-
                             <div class="mb-2">
                                 <button type="button" class="btn tblPdfBtn" [disabled]="!puedeExportar"
                                     (click)="exportarPdf()">
@@ -153,14 +143,31 @@
                         <ng-template ngbNavContent>
                             <div class="row mt-3">
                                 <div class="col-md-4 form-group">
-                                    <label for="semanalVendedor" class="col-form-label">Vendedor</label>
-                                    <select id="semanalVendedor" name="semanalVendedor" class="form-control"
-                                        [(ngModel)]="vendedorSemanal" (ngModelChange)="alCambiarSemanal()">
-                                        <option value="">Todos los vendedores</option>
-                                        @for (v of vendedores; track v.codigo) {
-                                        <option [value]="v.codigo">{{ v.codigo }} · {{ v.nombre }}</option>
-                                        }
-                                    </select>
+                                    <label id="semanalVendedorEtiqueta" class="col-form-label d-block">Vendedor</label>
+                                    <div ngbDropdown class="d-block">
+                                        <button id="semanalVendedor" type="button" ngbDropdownToggle
+                                            class="btn btn-outline-secondary w-100 text-start selector-vendedor"
+                                            aria-labelledby="semanalVendedorEtiqueta"
+                                            [attr.aria-label]="'Vendedor: ' + (vendedorSemanalSeleccionado ? vendedorSemanalSeleccionado.nombre : 'Todos los vendedores')">
+                                            @if (vendedorSemanalSeleccionado; as sel) {
+                                            <span class="muestra-color" [style.background-color]="colorDe(sel)"></span>
+                                            {{ sel.codigo }} · {{ sel.nombre }}
+                                            } @else {
+                                            Todos los vendedores
+                                            }
+                                        </button>
+                                        <div ngbDropdownMenu aria-labelledby="semanalVendedor" class="w-100">
+                                            <button type="button" ngbDropdownItem [class.active]="!vendedorSemanal"
+                                                (click)="elegirVendedorSemanal('')">Todos los vendedores</button>
+                                            @for (v of vendedores; track v.codigo) {
+                                            <button type="button" ngbDropdownItem [class.active]="v.codigo === vendedorSemanal"
+                                                (click)="elegirVendedorSemanal(v.codigo)">
+                                                <span class="muestra-color" [style.background-color]="colorDe(v)"></span>
+                                                {{ v.codigo }} · {{ v.nombre }}
+                                            </button>
+                                            }
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="col-md-2 form-group">
                                     <label for="semanalRango" class="col-form-label">Rango</label>
@@ -180,6 +187,11 @@
                             }
                             @if (configSemanal) {
                             <div class="contenedor-grafico">
+                                <button type="button" class="btn-info-colores" aria-label="Colores de los vendedores"
+                                    [ngbPopover]="leyendaColores" popoverTitle="Colores de los vendedores"
+                                    triggers="mouseenter:mouseleave click" container="body" placement="bottom-end">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                </button>
                                 <canvas baseChart [data]="configSemanal.data" [options]="configSemanal.options" [type]="'line'"
                                     [attr.aria-label]="'Clientes en cartera y atendidos por semana de ' + (vendedorSemanal || 'todos los vendedores')"
                                     role="img"></canvas>
@@ -188,6 +200,14 @@
                         </ng-template>
                     </li>
                 </ul>
+                <ng-template #leyendaColores>
+                    <ul class="list-unstyled mb-2 leyenda-colores">
+                        @for (v of vendedores; track v.codigo) {
+                        <li><span class="muestra-color" [style.background-color]="colorDe(v)"></span>{{ v.codigo }} · {{ v.nombre }}</li>
+                        }
+                    </ul>
+                    <small class="text-muted">Cartera: línea continua. Atendidos: línea punteada.</small>
+                </ng-template>
                 <div [ngbNavOutlet]="nav"></div>
             </div>
         </div>

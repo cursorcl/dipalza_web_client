@@ -1,0 +1,155 @@
+<section class="main-content">
+    <ul class="breadcrumb breadcrumb-style">
+        <li class="breadcrumb-item">
+            <h5 class="page-title m-b-0">Clientes por vendedor</h5>
+        </li>
+        <li class="breadcrumb-item bcrumb-1">
+            <a routerLink="/" class="d-flex align-items-center" aria-label="Inicio">
+                <i class="fas fa-home font-20" aria-hidden="true"></i>
+            </a>
+        </li>
+    </ul>
+    <div class="section-body">
+        <div class="card">
+            <div class="card-body">
+                <ul ngbNav #nav="ngbNav" [(activeId)]="activa" class="nav-tabs">
+                    <li [ngbNavItem]="1">
+                        <button ngbNavLink type="button">Mes por cliente</button>
+                        <ng-template ngbNavContent>
+                            <div class="row mt-3">
+                                <div class="col-md-2 form-group">
+                                    <label for="filtroMes" class="col-form-label">Mes</label>
+                                    <input id="filtroMes" name="mes" type="month" class="form-control" [(ngModel)]="mes"
+                                        (ngModelChange)="alCambiarFiltro()">
+                                </div>
+                                <div class="col-md-3 form-group">
+                                    <label for="filtroVendedor" class="col-form-label">Vendedor</label>
+                                    <select id="filtroVendedor" name="vendedor" class="form-control" [(ngModel)]="vendedor"
+                                        (ngModelChange)="alCambiarFiltro()">
+                                        <option value="">Todos</option>
+                                        @for (v of vendedores; track v.codigo) {
+                                        <option [value]="v.codigo">{{ v.codigo }} · {{ v.nombre }}</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3 form-group">
+                                    <label for="filtroRuta" class="col-form-label">Ruta</label>
+                                    <select id="filtroRuta" name="ruta" class="form-control" [(ngModel)]="ruta"
+                                        (ngModelChange)="alCambiarFiltro()">
+                                        <option value="">Todas</option>
+                                        @for (r of rutas; track r.codigo) {
+                                        <option [value]="r.codigo">{{ r.descripcion }}</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-4 form-group">
+                                    <label for="filtroCliente" class="col-form-label">Cliente</label>
+                                    <input id="filtroCliente" name="cliente" type="search" class="form-control"
+                                        autocomplete="off" placeholder="Razón social o RUT"
+                                        (input)="alEscribirCliente($any($event.target).value)">
+                                </div>
+                            </div>
+                            <div class="form-group row">
+                                <div class="col-sm-4">
+                                    <div class="d-flex">
+                                        <label for="buscar" class="col-form-label msr-3">Buscar:</label>
+                                        <input id="buscar" name="buscar" type="search" class="form-control"
+                                            autocomplete="off" (input)="buscar($any($event.target).value)">
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (error) {
+                            <div class="alert alert-danger" role="alert">{{ error }}</div>
+                            }
+                            @if (cargando) {
+                            <p class="text-muted">Cargando…</p>
+                            }
+                            <div class="resultado">
+                                @if (!cargando && !error && grupos.length === 0) {
+                                <p class="text-muted mt-3">Sin ventas para los filtros seleccionados</p>
+                                }
+                                @for (g of grupos; track g.vendedor.codigoVendedor) {
+                                <div class="encabezado-vendedor">
+                                    <span class="vendedor-nombre">{{ g.vendedor.codigoVendedor }} · {{ g.vendedor.nombreVendedor }}</span>
+                                    <span class="vendedor-totales">
+                                        <span>{{ g.vendedor.cantidadClientes }} clientes</span>
+                                        <span>{{ g.vendedor.cantidadVentas }} ventas</span>
+                                        <span>{{ formatearPesos(g.vendedor.total) }}</span>
+                                    </span>
+                                </div>
+                                <ngx-datatable #tabla class="material" [rows]="g.clientes" columnMode="force"
+                                    [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
+                                    [scrollbarH]="scrollBarHorizontal">
+                                    <ngx-datatable-row-detail>
+                                        <ng-template let-row="row" ngx-datatable-row-detail-template>
+                                            <div class="detalle-ventas">
+                                                <table class="table table-sm mb-0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th scope="col">Fecha</th>
+                                                            <th scope="col" class="text-end">Monto</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        @for (v of row.ventas; track v.id) {
+                                                        <tr>
+                                                            <td>{{ formatearFecha(v.fecha) }}</td>
+                                                            <td class="text-end">{{ formatearPesos(v.monto) }}</td>
+                                                        </tr>
+                                                        }
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </ng-template>
+                                    </ngx-datatable-row-detail>
+                                    <ngx-datatable-column name="Cliente" prop="razon" headerClass="align-center-header">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.razon }}</ng-template>
+                                    </ngx-datatable-column>
+                                    <ngx-datatable-column name="Rut" prop="rut" headerClass="align-center-header">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.rut }}</ng-template>
+                                    </ngx-datatable-column>
+                                    <ngx-datatable-column name="Ventas" prop="cantidadVentas" headerClass="align-center-header"
+                                        cellClass="align-center-cell">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.cantidadVentas }}</ng-template>
+                                    </ngx-datatable-column>
+                                    <ngx-datatable-column name="Total" prop="total" headerClass="align-center-header"
+                                        cellClass="align-right-cell">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>{{ formatearPesos(row.total) }}</ng-template>
+                                    </ngx-datatable-column>
+                                    <ngx-datatable-column name="Acciones" [sortable]="false" headerClass="align-center-header"
+                                        cellClass="align-center-cell">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>
+                                            <button type="button" class="msr-2 h-auto tblViewBtn"
+                                                (click)="alternarDetalle(tabla, row)"
+                                                [attr.aria-label]="'Ver ventas de ' + row.razon"
+                                                [title]="'Ver ventas de ' + row.razon">
+                                                <i class="fas fa-eye" aria-hidden="true"></i>
+                                            </button>
+                                        </ng-template>
+                                    </ngx-datatable-column>
+                                </ngx-datatable>
+                                }
+                            </div>
+                            @if (reporte) {
+                            <div class="total-mes">
+                                <span>Total del mes</span>
+                                <span>{{ reporte.cantidadClientes }} clientes</span>
+                                <span>{{ reporte.cantidadVentas }} ventas</span>
+                                <span>{{ formatearPesos(reporte.total) }}</span>
+                            </div>
+                            }
+                        </ng-template>
+                    </li>
+                    <li [ngbNavItem]="2">
+                        <button ngbNavLink type="button">Evolución semanal</button>
+                        <ng-template ngbNavContent>
+                            <p class="text-muted mt-3">Próximamente.</p>
+                        </ng-template>
+                    </li>
+                </ul>
+                <div [ngbNavOutlet]="nav"></div>
+            </div>
+        </div>
+    </div>
+</section>

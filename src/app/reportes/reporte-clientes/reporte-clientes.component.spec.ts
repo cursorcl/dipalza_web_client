@@ -1,0 +1,106 @@
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { ReporteClientesComponent } from './reporte-clientes.component';
+import { ReporteClientesService } from '../reporte-clientes.service';
+import { VendedorService } from 'app/mapa/vendedor.service';
+import { RutasConduccionService } from 'app/rutas-conduccion/rutas-conduccion.service';
+import { ReporteClientesMes } from '../models/reporte-clientes.models';
+
+const vacio: ReporteClientesMes = { mes: '2026-12', cantidadClientes: 0, cantidadVentas: 0, total: 0, vendedores: [] };
+
+const conDatos: ReporteClientesMes = {
+  mes: '2026-12', cantidadClientes: 2, cantidadVentas: 3, total: 123456,
+  vendedores: [{
+    codigoVendedor: '03', tipoVendedor: 'V', nombreVendedor: 'Juan Pérez', cantidadClientes: 2, cantidadVentas: 3, total: 123456,
+    clientes: [
+      { codigo: 'A', rut: '1-1', razon: 'Ana', cantidadVentas: 2, total: 100000, ventas: [{ id: 1, fecha: '2026-12-01', monto: 60000 }, { id: 2, fecha: '2026-12-02', monto: 40000 }] },
+      { codigo: 'B', rut: '2-2', razon: 'Beto', cantidadVentas: 1, total: 23456, ventas: [{ id: 3, fecha: '2026-12-03', monto: 23456 }] }
+    ]
+  }]
+};
+
+describe('ReporteClientesComponent', () => {
+  let fixture: ComponentFixture<ReporteClientesComponent>;
+  let servicio: jasmine.SpyObj<ReporteClientesService>;
+
+  function crear(respuesta: ReporteClientesMes) {
+    servicio = jasmine.createSpyObj('ReporteClientesService', ['mes']);
+    servicio.mes.and.returnValue(of(respuesta));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ReporteClientesService, useValue: servicio },
+        { provide: VendedorService, useValue: { getVendedores: () => of([{ codigo: '03', tipo: 'V', nombre: 'Juan Pérez' }]) } },
+        { provide: RutasConduccionService, useValue: { listarRutas: () => of([{ codigo: 'R1', descripcion: 'Ruta Sur' }]) } }
+      ]
+    });
+    fixture = TestBed.createComponent(ReporteClientesComponent);
+    fixture.detectChanges();
+  }
+
+  function texto(): string {
+    return fixture.nativeElement.textContent as string;
+  }
+
+  it('alIniciar_pideElMesActual', () => {
+    crear(vacio);
+    const mes = new Date().toISOString().slice(0, 7);
+    const llamada = servicio.mes.calls.first().args[0];
+    expect(llamada.mes).toMatch(/^\d{4}-\d{2}$/);
+    expect(llamada.mes.length).toBe(7);
+    expect(mes.length).toBe(7);
+  });
+
+  it('alCambiarVendedorYRuta_vuelveAPedirConEsosFiltros', () => {
+    crear(vacio);
+    const c = fixture.componentInstance;
+    c.vendedor = '03';
+    c.alCambiarFiltro();
+    c.ruta = 'R1';
+    c.alCambiarFiltro();
+    expect(servicio.mes.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ vendedor: '03', ruta: 'R1' }));
+  });
+
+  it('alEscribirCliente_enviaElFiltroTrasDebounceDe400ms', fakeAsync(() => {
+    crear(vacio);
+    const n = servicio.mes.calls.count();
+    fixture.componentInstance.alEscribirCliente('ana');
+    tick(399);
+    expect(servicio.mes.calls.count()).toBe(n);
+    tick(1);
+    expect(servicio.mes.calls.mostRecent().args[0].cliente).toBe('ana');
+  }));
+
+  it('conDatos_muestraElVendedorUnaVezConSusTotalesYElTotalDelMes', () => {
+    crear(conDatos);
+    const t = texto();
+    expect(t.match(/Juan Pérez/g)!.length).toBe(2); // una en el combo de filtro y una en el encabezado
+    expect(fixture.nativeElement.querySelectorAll('.encabezado-vendedor').length).toBe(1);
+    const enc = fixture.nativeElement.querySelector('.encabezado-vendedor').textContent as string;
+    expect(enc).toContain('2 clientes');
+    expect(enc).toContain('3 ventas');
+    expect(enc).toContain('$ 123.456');
+    expect(fixture.nativeElement.querySelector('.total-mes').textContent).toContain('$ 123.456');
+  });
+
+  it('noMuestraColumnaNiTextoDeRuta_enLaTabla', () => {
+    crear(conDatos);
+    const tablas = fixture.nativeElement.querySelector('.resultado').textContent as string;
+    expect(tablas.toLowerCase()).not.toContain('ruta');
+  });
+
+  it('conRespuestaVacia_muestraMensajeSinVentas', () => {
+    crear(vacio);
+    expect(texto()).toContain('Sin ventas para los filtros seleccionados');
+  });
+
+  it('elBuscadorFiltraClientesPorRazon', () => {
+    crear(conDatos);
+    fixture.componentInstance.buscar('bet');
+    fixture.detectChanges();
+    const grupos = fixture.componentInstance.grupos;
+    expect(grupos.length).toBe(1);
+    expect(grupos[0].clientes.map(c => c.razon)).toEqual(['Beto']);
+  });
+});

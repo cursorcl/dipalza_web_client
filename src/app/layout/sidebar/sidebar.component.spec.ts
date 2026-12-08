@@ -20,6 +20,7 @@ describe('SidebarComponent', () => {
     { path: 'ventas', title: 'Ventas', iconType: 'feather', icon: 'home', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'usuarios', title: 'Gestionar Usuarios', iconType: 'feather', icon: 'users', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'metas', title: 'Metas de Venta', iconType: 'feather', icon: 'target', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
+    { path: 'reportes/clientes-vendedor', title: 'Clientes por vendedor', iconType: 'feather', icon: 'users', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'rutas-conduccion', title: 'Rutas y fletes', iconType: 'feather', icon: 'truck', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'horarios', title: 'Horarios', iconType: 'feather', icon: 'clock', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] },
     { path: 'ventas/lotes-facturacion', title: 'Corridas de Facturación', iconType: 'feather', icon: 'list', class: '', groupTitle: false, badge: '', badgeClass: '', submenu: [] }
@@ -80,6 +81,16 @@ describe('SidebarComponent', () => {
   it('excluye "Metas de Venta" cuando el usuario no es admin', () => {
     setup(false);
     expect(component.sidebarItems.some(r => r.path === 'metas')).toBeFalse();
+  });
+
+  it('incluye "Clientes por vendedor" cuando el usuario es admin', () => {
+    setup(true);
+    expect(component.sidebarItems.some(r => r.path === 'reportes/clientes-vendedor')).toBeTrue();
+  });
+
+  it('excluye "Clientes por vendedor" cuando el usuario no es admin', () => {
+    setup(false);
+    expect(component.sidebarItems.some(r => r.path === 'reportes/clientes-vendedor')).toBeFalse();
   });
 
   it('incluye "Rutas y fletes" cuando el usuario es admin', () => {

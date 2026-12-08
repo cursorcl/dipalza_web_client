@@ -99,10 +99,18 @@ export function topesDeBarras(datasets: DatasetConPila[], visible: (i: number) =
 export type TextoDeBarra = (pila: string, indice: number, total: number) => string[];
 
 const ALTO_LINEA = 13;
+const MARGEN = 4;
+
+/** Escribe texto oscuro con borde blanco: se lee sobre la barra, sobre la parte translúcida y fuera de ella. */
+function escribir(ctx: CanvasRenderingContext2D, texto: string, x: number, y: number): void {
+  ctx.strokeText(texto, x, y);
+  ctx.fillText(texto, x, y);
+}
 
 /**
- * Escribe sobre cada barra su texto (por defecto, el total). Si alguna línea no cabe a lo ancho de la barra,
- * escribe todo en una sola línea girada en vertical.
+ * Escribe el texto de cada barra dentro de ella, desde la base hacia arriba (por defecto, el total). Si las
+ * líneas caben a lo ancho van horizontales; si no, en una sola línea vertical. Si el texto es más largo que la
+ * barra, sigue por encima de ella.
  */
 export function etiquetasSobreBarras(textoDe: TextoDeBarra = (_p, _i, total) => [String(total)]): Plugin<'bar'> {
   return {
@@ -111,26 +119,30 @@ export function etiquetasSobreBarras(textoDe: TextoDeBarra = (_p, _i, total) => 
       const ctx = chart.ctx;
       ctx.save();
       ctx.font = '600 11px sans-serif';
-      ctx.fillStyle = '#343a40';
+      ctx.fillStyle = '#212529';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
       for (const tope of topesDeBarras(chart.data.datasets as DatasetConPila[], i => chart.isDatasetVisible(i))) {
         const barras = tope.datasets.map(i => chart.getDatasetMeta(i).data[tope.indice]).filter(b => !!b);
         if (!barras.length) {
           continue;
         }
         const { x, width } = barras[0].getProps(['x', 'width'], true) as { x: number; width: number };
-        const y = Math.min(...barras.map(b => (b.getProps(['y'], true) as { y: number }).y));
+        // Base de la pila: el pixel más bajo (mayor y) entre las bases de sus partes.
+        const base = Math.max(...barras.map(b => (b.getProps(['base'], true) as { base: number }).base));
         const lineas = textoDe(tope.pila, tope.indice, tope.total);
-        if (lineas.every(l => ctx.measureText(l).width <= width + 2)) {
+        if (lineas.every(l => ctx.measureText(l).width <= width - 2)) {
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
-          lineas.forEach((l, n) => ctx.fillText(l, x, y - 2 - (lineas.length - 1 - n) * ALTO_LINEA));
+          lineas.forEach((l, n) => escribir(ctx, l, x, base - MARGEN - (lineas.length - 1 - n) * ALTO_LINEA));
         } else {
           ctx.save();
-          ctx.translate(x, y - 3);
+          ctx.translate(x, base - MARGEN);
           ctx.rotate(-Math.PI / 2);
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.fillText(lineas.join('  '), 0, 0);
+          escribir(ctx, lineas.join('  '), 0, 0);
           ctx.restore();
         }
       }
@@ -142,7 +154,7 @@ export function etiquetasSobreBarras(textoDe: TextoDeBarra = (_p, _i, total) => 
 /**
  * Barras agrupadas por mes: una barra por vendedor, en su color, con los clientes distintos atendidos.
  * Con `conCartera`, encima de los atendidos se apila (mismo color, translúcido) el resto de su cartera,
- * así la altura total de la barra es la cartera del mes. Cada barra lleva en el tope sus atendidos o, con
+ * así la altura total de la barra es la cartera del mes. Cada barra lleva dentro sus atendidos o, con
  * cartera, "atendidos / cartera"; siempre con el porcentaje atendido.
  * Sin leyenda: los colores se explican en el (i).
  */
@@ -177,8 +189,8 @@ export function graficoMensual(series: SerieMensualVendedor[], colorDe: (s: Seri
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      // Espacio arriba para el texto de las barras más altas (puede ir en vertical; con cartera es más largo).
-      layout: { padding: { top: conCartera ? 90 : 60 } },
+      // El texto va dentro de la barra; este margen solo evita que el de la barra más alta toque el borde.
+      layout: { padding: { top: 8 } },
       scales: {
         x: { stacked: true },
         y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }

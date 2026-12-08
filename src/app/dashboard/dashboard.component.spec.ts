@@ -131,6 +131,8 @@ describe('DashboardComponent', () => {
     expect(getComputedStyle(q('#tarjetaVendido .progress')!).height).not.toBe('0px');
     // Pista bien oscura bajo la barra blanca, para que el avance se distinga sobre el naranjo.
     expect(getComputedStyle(q('#tarjetaVendido .progress')!).backgroundColor).toBe('rgba(0, 0, 0, 0.55)');
+    // Barra de avance verde brillante (no blanca): resalta sobre la pista oscura y el fondo naranjo.
+    expect(getComputedStyle(q('#tarjetaVendido .barra-avance')!).backgroundColor).toBe('rgb(74, 222, 128)');
   });
 
   it('laMetaSeVeMasGrandeQueElTextoNormal', () => {

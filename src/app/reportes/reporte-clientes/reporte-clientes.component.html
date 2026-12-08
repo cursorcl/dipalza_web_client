@@ -1,0 +1,183 @@
+<section class="main-content">
+    <ul class="breadcrumb breadcrumb-style">
+        <li class="breadcrumb-item">
+            <h5 class="page-title m-b-0">Clientes por vendedor</h5>
+        </li>
+        <li class="breadcrumb-item bcrumb-1">
+            <a routerLink="/" class="d-flex align-items-center" aria-label="Inicio">
+                <i class="fas fa-home font-20" aria-hidden="true"></i>
+            </a>
+        </li>
+    </ul>
+    <div class="section-body">
+        <div class="card">
+            <div class="card-body">
+                <ul ngbNav #nav="ngbNav" [(activeId)]="activa" class="nav-tabs">
+                    <li [ngbNavItem]="1">
+                        <button ngbNavLink type="button">Mes por cliente</button>
+                        <ng-template ngbNavContent>
+                            <div class="row mt-3">
+                                <div class="col-md-2 form-group">
+                                    <label for="filtroMes" class="col-form-label">Mes</label>
+                                    <input id="filtroMes" name="mes" type="month" class="form-control" [(ngModel)]="mes"
+                                        (ngModelChange)="alCambiarFiltro()">
+                                </div>
+                                <div class="col-md-3 form-group">
+                                    <label for="filtroVendedor" class="col-form-label">Vendedor</label>
+                                    <select id="filtroVendedor" name="vendedor" class="form-control" [(ngModel)]="vendedor"
+                                        (ngModelChange)="alCambiarFiltro()">
+                                        <option value="">Todos</option>
+                                        @for (v of vendedores; track v.codigo) {
+                                        <option [value]="v.codigo">{{ v.codigo }} · {{ v.nombre }}</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-2 form-group">
+                                    <label for="filtroRuta" class="col-form-label">Ruta</label>
+                                    <select id="filtroRuta" name="ruta" class="form-control" [(ngModel)]="ruta"
+                                        (ngModelChange)="alCambiarFiltro()">
+                                        <option value="">Todas</option>
+                                        @for (r of rutas; track r.codigo) {
+                                        <option [value]="r.codigo">{{ r.descripcion }}</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3 form-group">
+                                    <label for="filtroCliente" class="col-form-label">Cliente</label>
+                                    <input id="filtroCliente" name="cliente" type="search" class="form-control"
+                                        autocomplete="off" placeholder="Razón social o RUT"
+                                        [value]="textoCliente"
+                                        (input)="alEscribirCliente($any($event.target).value)">
+                                </div>
+                                <div class="col-md-2 form-group d-flex align-items-end">
+                                    <button id="exportarPdf" type="button" class="btn btn-primary w-100 mb-1"
+                                        [disabled]="!puedeExportar" (click)="exportarPdf()" title="Exportar a PDF">
+                                        <i class="fas fa-file-pdf me-2" aria-hidden="true"></i>Exportar
+                                    </button>
+                                </div>
+                            </div>
+                            @if (error) {
+                            <div class="alert alert-danger" role="alert">{{ error }}</div>
+                            }
+                            @if (cargando) {
+                            <p class="text-muted">Cargando…</p>
+                            }
+                            <div class="resultado">
+                                @if (!cargando && !error && grupos.length === 0) {
+                                <p class="text-muted mt-3">Sin ventas para los filtros seleccionados</p>
+                                }
+                                @for (g of grupos; track g.vendedor.codigoVendedor) {
+                                <div class="encabezado-vendedor">
+                                    <span class="vendedor-nombre">{{ etiquetaVendedor(g.vendedor) }}</span>
+                                    <span class="vendedor-totales">
+                                        <span>{{ g.vendedor.cantidadClientes }} clientes</span>
+                                        <span>{{ g.vendedor.cantidadVentas }} ventas</span>
+                                        <span>{{ formatearPesos(g.vendedor.total) }}</span>
+                                    </span>
+                                </div>
+                                <ngx-datatable class="material" [rows]="g.clientes" columnMode="force"
+                                    [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="10"
+                                    [scrollbarH]="scrollBarHorizontal">
+                                    <ngx-datatable-column name="Cliente" prop="razon" headerClass="align-center-header">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.razon }}</ng-template>
+                                    </ngx-datatable-column>
+                                    <ngx-datatable-column name="Rut" prop="rut" headerClass="align-center-header">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.rut }}</ng-template>
+                                    </ngx-datatable-column>
+                                    <ngx-datatable-column name="Ventas" prop="cantidadVentas" headerClass="align-center-header"
+                                        cellClass="align-center-cell">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>{{ row.cantidadVentas }}</ng-template>
+                                    </ngx-datatable-column>
+                                    <ngx-datatable-column name="Total" prop="total" headerClass="align-center-header"
+                                        cellClass="align-right-cell">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>{{ formatearPesos(row.total) }}</ng-template>
+                                    </ngx-datatable-column>
+                                    <ngx-datatable-column name="Acciones" [sortable]="false" headerClass="align-center-header"
+                                        cellClass="align-center-cell">
+                                        <ng-template let-row="row" ngx-datatable-cell-template>
+                                            <button type="button" class="msr-2 h-auto tblViewBtn"
+                                                (click)="verVentas(g.vendedor, row)"
+                                                [attr.aria-label]="'Ver ventas de ' + (row.razon ?? '')"
+                                                [title]="'Ver ventas de ' + (row.razon ?? '')">
+                                                <i class="fas fa-eye" aria-hidden="true"></i>
+                                            </button>
+                                        </ng-template>
+                                    </ngx-datatable-column>
+                                </ngx-datatable>
+                                }
+                            </div>
+                            @if (reporte) {
+                            <div class="total-mes">
+                                <span>Total del mes</span>
+                                <span>{{ reporte.cantidadClientes }} clientes</span>
+                                <span>{{ reporte.cantidadVentas }} ventas</span>
+                                <span>{{ formatearPesos(reporte.total) }}</span>
+                            </div>
+                            }
+                        </ng-template>
+                    </li>
+                    <li [ngbNavItem]="2">
+                        <button ngbNavLink type="button">Evolución mensual</button>
+                        <ng-template ngbNavContent>
+                            <div class="row mt-3">
+                                <div class="col-md-2 form-group">
+                                    <label for="mensualRango" class="col-form-label">Mostrar</label>
+                                    <select id="mensualRango" name="mensualRango" class="form-control"
+                                        [(ngModel)]="meses" (ngModelChange)="alCambiarMensual()">
+                                        @for (n of opcionesMeses; track n) {
+                                        <option [ngValue]="n">{{ n }} meses</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-4 form-group d-flex align-items-end">
+                                    <button id="mensualCartera" type="button" class="btn btn-lg btn-cartera"
+                                        [class.btn-primary]="mostrarCartera" [class.btn-outline-primary]="!mostrarCartera"
+                                        [attr.aria-pressed]="mostrarCartera" (click)="alternarCartera()">
+                                        <i class="fas fa-layer-group me-2" aria-hidden="true"></i>
+                                        Mostrar cartera
+                                        <i class="fas ms-2" [class.fa-toggle-on]="mostrarCartera"
+                                            [class.fa-toggle-off]="!mostrarCartera" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            @if (errorMensual) {
+                            <div class="alert alert-danger" role="alert">{{ errorMensual }}</div>
+                            }
+                            @if (cargandoMensual) {
+                            <p class="text-muted" role="status">Cargando…</p>
+                            }
+                            <div class="zona-grafico">
+                                <button type="button" class="btn-info-colores" aria-label="Colores de los vendedores"
+                                    [ngbPopover]="leyendaColores" popoverTitle="Colores de los vendedores"
+                                    triggers="mouseenter:mouseleave click" autoClose="outside" container="body"
+                                    placement="bottom-end">
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                </button>
+                                @if (configMensual) {
+                                @if (seriesMensual.length) {
+                                <div #contenedorGrafico class="contenedor-grafico" [style.height.px]="altoGrafico">
+                                    <canvas baseChart [data]="configMensual.data" [options]="configMensual.options" [type]="'bar'"
+                                        [plugins]="configMensual.plugins ?? []"
+                                        aria-label="Clientes atendidos por mes de cada vendedor"
+                                        role="img"></canvas>
+                                </div>
+                                } @else if (!cargandoMensual) {
+                                <p class="text-muted">Sin clientes atendidos en el rango.</p>
+                                }
+                                }
+                            </div>
+                        </ng-template>
+                    </li>
+                </ul>
+                <ng-template #leyendaColores>
+                    <ul class="list-unstyled mb-0 leyenda-colores">
+                        @for (item of itemsLeyenda; track item.codigo) {
+                        <li><span class="muestra-color" [style.background-color]="item.color"></span>{{ item.nombre }}</li>
+                        }
+                    </ul>
+                </ng-template>
+                <div [ngbNavOutlet]="nav"></div>
+            </div>
+        </div>
+    </div>
+</section>

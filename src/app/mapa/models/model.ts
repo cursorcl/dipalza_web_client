@@ -42,6 +42,8 @@ export interface VendedorDTO {
   codigo: string;
   tipo: string;
   nombre: string;
+  // false = vendedor inactivo; lo trae GET /vendedores.
+  activo?: boolean;
   // Color del pin elegido en Usuarios (#rrggbb); null = automático. Lo trae GET /vendedores.
   color?: string | null;
 }

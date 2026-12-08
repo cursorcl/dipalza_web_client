@@ -1,0 +1,84 @@
+.encabezado-vendedor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem;
+  margin-top: 1rem;
+  border-radius: 0.4rem;
+  background: rgba(0, 0, 0, 0.06);
+
+  .vendedor-nombre {
+    font-weight: 600;
+  }
+
+  .vendedor-totales span {
+    margin-left: 1rem;
+  }
+}
+
+.total-mes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  border-top: 2px solid rgba(0, 0, 0, 0.15);
+}
+
+.contenedor-grafico {
+  position: relative;
+  /* El alto lo fija el componente según el espacio disponible en la ventana. */
+}
+
+.zona-grafico {
+  position: relative;
+  min-height: 2rem;
+}
+
+.zona-grafico .btn-info-colores {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #6c757d;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.muestra-color {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.5rem;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 0.15rem;
+  vertical-align: middle;
+}
+
+.btn-cartera {
+  min-width: 15rem;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+
+  .fa-toggle-on,
+  .fa-toggle-off {
+    font-size: 1.35em;
+    vertical-align: middle;
+  }
+
+  &:hover {
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+  }
+
+  &:active {
+    transform: scale(0.98);
+  }
+}

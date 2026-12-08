@@ -1,3 +1,10 @@
+# [1.36.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.35.0...v1.36.0) (2026-12-08)
+
+
+### Features
+
+* dashboard del mes como inicio de los administradores ([#66](https://github.com/cursorcl/dipalza_web_client/issues/66)) ([56b7140](https://github.com/cursorcl/dipalza_web_client/commit/56b7140f65c254f150700099f7283719bdd75cca))
+
 # [1.35.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.34.0...v1.35.0) (2026-12-07)
 
 

@@ -145,8 +145,12 @@ describe('texto del tope con cartera', () => {
     expect(textoTope(12, 607, true)).toEqual(['12 / 607', '2,0%']);
   });
 
-  it('sinCarteraOSinFoto_soloAtendidos', () => {
-    expect(textoTope(12, 607, false)).toEqual(['12']);
+  it('sinMostrarCartera_atendidosYPorcentaje', () => {
+    expect(textoTope(12, 607, false)).toEqual(['12', '2,0%']);
+  });
+
+  it('sinFotoOCarteraCero_soloAtendidos', () => {
+    expect(textoTope(15, null, false)).toEqual(['15']);
     expect(textoTope(15, null, true)).toEqual(['15']);
     expect(textoTope(3, 0, true)).toEqual(['3']);
   });

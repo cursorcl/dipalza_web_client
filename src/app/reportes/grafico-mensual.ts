@@ -24,13 +24,16 @@ export function porcentajeAtendido(atendidos: number, cartera: number | null): s
   return `${pct < 10 ? pct.toFixed(1).replace('.', ',') : Math.round(pct)}%`;
 }
 
-/** Líneas del número sobre la barra: con cartera, "atendidos / cartera" y el porcentaje; si no, los atendidos. */
+/**
+ * Líneas del texto sobre la barra: los atendidos (con cartera, "atendidos / cartera") y siempre el porcentaje
+ * atendido; sin foto de cartera (o cartera 0) no hay porcentaje y quedan solo los atendidos.
+ */
 export function textoTope(atendidos: number, cartera: number | null, conCartera: boolean): string[] {
   const pct = porcentajeAtendido(atendidos, cartera);
-  if (!conCartera || cartera === null || pct === null) {
+  if (pct === null) {
     return [String(atendidos)];
   }
-  return [`${atendidos} / ${cartera}`, pct];
+  return [conCartera ? `${atendidos} / ${cartera}` : String(atendidos), pct];
 }
 
 /** Texto al pasar sobre una barra: atendidos y la cartera de clientes asociados del mes. */
@@ -140,7 +143,7 @@ export function etiquetasSobreBarras(textoDe: TextoDeBarra = (_p, _i, total) => 
  * Barras agrupadas por mes: una barra por vendedor, en su color, con los clientes distintos atendidos.
  * Con `conCartera`, encima de los atendidos se apila (mismo color, translúcido) el resto de su cartera,
  * así la altura total de la barra es la cartera del mes. Cada barra lleva en el tope sus atendidos o, con
- * cartera, "atendidos / cartera" y el porcentaje atendido.
+ * cartera, "atendidos / cartera"; siempre con el porcentaje atendido.
  * Sin leyenda: los colores se explican en el (i).
  */
 export function graficoMensual(series: SerieMensualVendedor[], colorDe: (s: SerieMensualVendedor) => string,
@@ -174,8 +177,8 @@ export function graficoMensual(series: SerieMensualVendedor[], colorDe: (s: Seri
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      // Espacio arriba para el texto de las barras más altas (con cartera puede ir en vertical y es más largo).
-      layout: { padding: { top: conCartera ? 90 : 28 } },
+      // Espacio arriba para el texto de las barras más altas (puede ir en vertical; con cartera es más largo).
+      layout: { padding: { top: conCartera ? 90 : 60 } },
       scales: {
         x: { stacked: true },
         y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }

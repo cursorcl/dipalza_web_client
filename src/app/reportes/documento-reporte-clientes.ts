@@ -6,6 +6,14 @@ import { formatearFecha } from './agrupar-reporte';
 
 const MARGEN = 14;
 
+/** Comillas tipográficas a rectas y `?` para lo que no exista en Latin-1 (se conserva la raya "—"). */
+export function sanear(s: string): string {
+  return s
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[^\u0020-\u007E\u00A0-\u00FF\u2014]/g, '?');
+}
+
 /**
  * PDF de "Mes por cliente": una tabla por vendedor (cliente y sus ventas) y un total del mes.
  * Usa el reporte completo entregado por el servidor, sin el buscador local.
@@ -14,13 +22,12 @@ export function generarPdfReporteClientes(r: ReporteClientesMes, filtrosTexto: s
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
 
   doc.setFontSize(14);
-  doc.text(`Clientes por vendedor — ${r.mes}`, MARGEN, 16);
+  doc.text(sanear(`Clientes por vendedor — ${r.mes}`), MARGEN, 16);
   doc.setFontSize(9);
   const filtros = filtrosTexto.trim() ? filtrosTexto : 'Sin filtros';
-  doc.text(doc.splitTextToSize(`Filtros: ${filtros}`, 210 - 2 * MARGEN), MARGEN, 23);
-  doc.text('Reporte completo del servidor (no aplica el buscador de la pantalla).', MARGEN, 29);
+  doc.text(doc.splitTextToSize(`Filtros: ${sanear(filtros)}`, 210 - 2 * MARGEN), MARGEN, 23);
 
-  let y = 35;
+  let y = 29;
   for (const v of r.vendedores) {
     doc.setFontSize(10);
     doc.setFont('helvetica', 'bold');
@@ -29,14 +36,14 @@ export function generarPdfReporteClientes(r: ReporteClientesMes, filtrosTexto: s
       y = 16;
     }
     doc.text(
-      `${v.codigoVendedor} · ${v.nombreVendedor}  (${v.cantidadClientes} clientes, ${v.cantidadVentas} ventas, ${formatearPesos(v.total)})`,
+      `${sanear(v.codigoVendedor)} · ${sanear(v.nombreVendedor)}  (${v.cantidadClientes} clientes, ${v.cantidadVentas} ventas, ${formatearPesos(v.total)})`,
       MARGEN, y);
     doc.setFont('helvetica', 'normal');
 
     const cuerpo: (string | { content: string; styles: object })[][] = [];
     for (const c of v.clientes) {
       cuerpo.push([
-        { content: `${c.razon} (${c.rut})`, styles: { fontStyle: 'bold' } },
+        { content: sanear(`${c.razon} (${c.rut})`), styles: { fontStyle: 'bold' } },
         { content: `${c.cantidadVentas} ventas`, styles: { fontStyle: 'bold' } },
         { content: formatearPesos(c.total), styles: { fontStyle: 'bold', halign: 'right' } },
       ]);

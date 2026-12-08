@@ -98,6 +98,19 @@ describe('DashboardComponent', () => {
     expect(q('#tarjetaClientes')!.textContent).toContain('318');
   });
 
+  it('vendidoVsMeta_esLaPrimeraTarjetaDeLaFilaDeIndicadores', () => {
+    crear();
+    const tarjetas = Array.from(fixture.nativeElement.querySelectorAll('.fila-indicadores .card')) as HTMLElement[];
+    expect(tarjetas.map(t => t.id)).toEqual(['tarjetaVendido', 'tarjetaFacturas', 'tarjetaClientes']);
+    expect(tarjetas[0].textContent).toContain('Vendido vs meta');
+  });
+
+  it('metasPorVendedor_vaAlFinalDeLaPagina', () => {
+    crear();
+    const tarjetas = Array.from(fixture.nativeElement.querySelectorAll('.card')) as HTMLElement[];
+    expect(tarjetas[tarjetas.length - 1].id).toBe('graficoVendedores');
+  });
+
   it('yaNoHayEnlaceAMetas', () => {
     crear();
     expect(q('a[href="/metas"]')).toBeNull();

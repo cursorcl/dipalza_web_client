@@ -28,39 +28,35 @@
         }
 
         @if (datos; as d) {
-        <div class="card tarjeta-principal mb-3">
-            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                <div class="tarjeta-titulo">Vendido vs meta</div>
-            </div>
-            <div class="cifra-principal">
-                <span class="vendido">{{ formatearPesos(d.vendido) }}</span>
-                @if (tieneMeta(d.meta)) {
-                <span class="de-meta">de {{ formatearPesos(d.meta) }}</span>
-                }
-            </div>
-            @if (tieneMeta(d.meta) && d.avance !== null) {
-            <div class="fila-avance">
-                <div class="progress flex-grow-1" role="progressbar" aria-label="Avance de la meta"
-                    [attr.aria-valuenow]="d.avance" aria-valuemin="0" aria-valuemax="100">
-                    <div class="progress-bar barra-avance" [style.width.%]="anchoBarra(d.avance)"></div>
+        <div class="row g-3 fila-indicadores">
+            <div class="col-lg-4">
+                <div id="tarjetaVendido" class="card h-100 tarjeta-cifra tarjeta-vendido l-bg-orange">
+                    <i class="fas fa-bullseye cifra-icono" aria-hidden="true"></i>
+                    <div class="cifra-titulo">Vendido vs meta</div>
+                    <div class="cifra-valor">{{ formatearPesos(d.vendido) }}</div>
+                    @if (tieneMeta(d.meta) && d.avance !== null) {
+                    <div class="de-meta">de {{ formatearPesos(d.meta) }}</div>
+                    <div class="fila-avance">
+                        <div class="progress flex-grow-1" role="progressbar" aria-label="Avance de la meta"
+                            [attr.aria-valuenow]="d.avance" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar barra-avance" [style.width.%]="anchoBarra(d.avance)"></div>
+                        </div>
+                        <span class="porcentaje">{{ porcentaje(d.avance) }}</span>
+                    </div>
+                    } @else {
+                    <div class="de-meta">Sin meta para este mes</div>
+                    }
                 </div>
-                <span class="porcentaje">{{ porcentaje(d.avance) }}</span>
             </div>
-            } @else {
-            <p class="text-muted mb-0">Sin meta para este mes</p>
-            }
-        </div>
-
-        <div class="row g-3">
-            <div class="col-md-6">
-                <div id="tarjetaFacturas" class="card tarjeta-cifra l-bg-cyan">
+            <div class="col-lg-4">
+                <div id="tarjetaFacturas" class="card h-100 tarjeta-cifra l-bg-cyan">
                     <i class="fas fa-file-invoice cifra-icono" aria-hidden="true"></i>
                     <div class="cifra-titulo">Facturas emitidas</div>
                     <div class="cifra-valor">{{ cantidad(d.facturasEmitidas) }}</div>
                 </div>
             </div>
-            <div class="col-md-6">
-                <div id="tarjetaClientes" class="card tarjeta-cifra l-bg-green">
+            <div class="col-lg-4">
+                <div id="tarjetaClientes" class="card h-100 tarjeta-cifra l-bg-green">
                     <i class="fas fa-users cifra-icono" aria-hidden="true"></i>
                     <div class="cifra-titulo">Clientes atendidos</div>
                     <div class="cifra-valor">{{ cantidad(d.clientesAtendidos) }}</div>
@@ -73,24 +69,6 @@
         <div class="alert alert-danger mt-3" role="alert">{{ errorMetas }}</div>
         }
         @if (tablero) {
-        <div id="graficoVendedores" class="card tarjeta-grafico mt-3">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                <h6 class="tarjeta-grafico-titulo mb-0">Metas por vendedor</h6>
-                @if (tablero.vendedores.length) {
-                <small class="text-muted">Haga clic en las barras de un vendedor para ver sus gráficos.</small>
-                }
-            </div>
-            @if (tablero.vendedores.length === 0) {
-            <p class="text-center my-4 mb-0">No hay vendedores con meta o ventas en este mes.</p>
-            } @else if (configVendedores) {
-            <div class="contenedor-grafico">
-                <canvas baseChart [data]="configVendedores.data" [options]="configVendedores.options" [type]="'bar'"
-                    [plugins]="configVendedores.plugins ?? []"
-                    aria-label="Meta y vendido de cada vendedor, con su avance y cantidad de ventas" role="img"></canvas>
-            </div>
-            }
-        </div>
-
         <div class="encabezado-graficos mt-3">
             <h4 class="m-b-0 titulo-graficos" aria-live="polite">{{ nombreSeleccionado }}</h4>
             <div class="d-flex gap-2 align-items-center">
@@ -137,6 +115,23 @@
             </div>
         </div>
         }
+        <div id="graficoVendedores" class="card tarjeta-grafico mt-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h6 class="tarjeta-grafico-titulo mb-0">Metas por vendedor</h6>
+                @if (tablero.vendedores.length) {
+                <small class="text-muted">Haga clic en las barras de un vendedor para ver sus gráficos.</small>
+                }
+            </div>
+            @if (tablero.vendedores.length === 0) {
+            <p class="text-center my-4 mb-0">No hay vendedores con meta o ventas en este mes.</p>
+            } @else if (configVendedores) {
+            <div class="contenedor-grafico">
+                <canvas baseChart [data]="configVendedores.data" [options]="configVendedores.options" [type]="'bar'"
+                    [plugins]="configVendedores.plugins ?? []"
+                    aria-label="Meta y vendido de cada vendedor, con su avance y cantidad de ventas" role="img"></canvas>
+            </div>
+            }
+        </div>
         }
     </div>
 </section>

@@ -1,0 +1,103 @@
+.encabezado-dashboard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+
+  .titulo-mes {
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+
+  .selector-mes {
+    min-width: 12rem;
+  }
+}
+
+.tarjeta-principal {
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+
+  .tarjeta-titulo {
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #6c757d;
+  }
+
+  .enlace-metas {
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .cifra-principal {
+    margin: 0.75rem 0 1rem;
+
+    .vendido {
+      font-size: 2.6rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .de-meta {
+      margin-left: 0.75rem;
+      font-size: 1.3rem;
+      color: #6c757d;
+    }
+  }
+
+  .fila-avance {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    .progress {
+      height: 1.25rem;
+      border-radius: 0.6rem;
+    }
+
+    .porcentaje {
+      min-width: 5rem;
+      font-size: 1.6rem;
+      font-weight: 700;
+      text-align: right;
+    }
+  }
+}
+
+// Mismo estilo que las tarjetas de cifras de Metas.
+.tarjeta-cifra {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 140px;
+  padding: 1.25rem 1rem;
+  margin-bottom: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+
+  .cifra-icono {
+    position: absolute;
+    top: 0.75rem;
+    right: 1rem;
+    font-size: 1.4rem;
+    opacity: 0.35;
+  }
+
+  .cifra-titulo {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .cifra-valor {
+    font-size: 2.4rem;
+    font-weight: 700;
+  }
+}

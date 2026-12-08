@@ -1,0 +1,72 @@
+<section class="main-content">
+    <ul class="breadcrumb breadcrumb-style">
+        <li class="breadcrumb-item">
+            <h5 class="page-title m-b-0">Dashboard</h5>
+        </li>
+        <li class="breadcrumb-item bcrumb-1">
+            <a routerLink="/" class="d-flex align-items-center" aria-label="Inicio">
+                <i class="fas fa-home font-20" aria-hidden="true"></i>
+            </a>
+        </li>
+    </ul>
+    <div class="section-body">
+        <div class="encabezado-dashboard mb-3">
+            <h3 class="m-b-0 titulo-mes">{{ mesTexto }}</h3>
+            <div class="selector-mes">
+                <label for="dashboardMes" class="visually-hidden">Mes</label>
+                <input id="dashboardMes" name="mes" type="month" class="form-control" [max]="mesMaximo"
+                    [(ngModel)]="mes" (ngModelChange)="alCambiarMes()">
+            </div>
+        </div>
+
+        @if (error) {
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+        }
+        @if (cargando && !datos) {
+        <p class="text-center my-4" role="status">Cargando…</p>
+        }
+
+        @if (datos; as d) {
+        <div class="card tarjeta-principal mb-3">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div class="tarjeta-titulo">Vendido vs meta</div>
+                <a routerLink="/metas" class="enlace-metas">Ver metas <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div class="cifra-principal">
+                <span class="vendido">{{ formatearPesos(d.vendido) }}</span>
+                @if (d.meta !== null) {
+                <span class="de-meta">de {{ formatearPesos(d.meta) }}</span>
+                }
+            </div>
+            @if (d.meta !== null && d.avance !== null) {
+            <div class="fila-avance">
+                <div class="progress flex-grow-1" role="progressbar" aria-label="Avance de la meta"
+                    [attr.aria-valuenow]="d.avance" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar barra-avance" [style.width.%]="anchoBarra(d.avance)"></div>
+                </div>
+                <span class="porcentaje">{{ porcentaje(d.avance) }}</span>
+            </div>
+            } @else {
+            <p class="text-muted mb-0">Sin meta para este mes</p>
+            }
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div id="tarjetaFacturas" class="card tarjeta-cifra l-bg-cyan">
+                    <i class="fas fa-file-invoice cifra-icono" aria-hidden="true"></i>
+                    <div class="cifra-titulo">Facturas emitidas</div>
+                    <div class="cifra-valor">{{ cantidad(d.facturasEmitidas) }}</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div id="tarjetaClientes" class="card tarjeta-cifra l-bg-green">
+                    <i class="fas fa-users cifra-icono" aria-hidden="true"></i>
+                    <div class="cifra-titulo">Clientes atendidos</div>
+                    <div class="cifra-valor">{{ cantidad(d.clientesAtendidos) }}</div>
+                </div>
+            </div>
+        </div>
+        }
+    </div>
+</section>

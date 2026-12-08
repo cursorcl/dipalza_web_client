@@ -60,6 +60,12 @@
                                 </div>
                             </div>
 
+                            <div class="mb-2">
+                                <button type="button" class="btn tblPdfBtn" [disabled]="!puedeExportar"
+                                    (click)="exportarPdf()">
+                                    <i class="fas fa-file-pdf" aria-hidden="true"></i> PDF
+                                </button>
+                            </div>
                             @if (error) {
                             <div class="alert alert-danger" role="alert">{{ error }}</div>
                             }

@@ -14,6 +14,7 @@ import { formatearPesos } from 'app/metas/formato-metas';
 import { ReporteClientesService } from '../reporte-clientes.service';
 import { ClienteMes, ReporteClientesMes } from '../models/reporte-clientes.models';
 import { graficoSemanal } from '../grafico-semanal';
+import { generarPdfReporteClientes } from '../documento-reporte-clientes';
 import { GrupoVendedorMes, agruparPorVendedor, filasMes, formatearFecha } from '../agrupar-reporte';
 
 const DEBOUNCE_CLIENTE_MS = 400;
@@ -139,6 +140,30 @@ export class ReporteClientesComponent implements OnInit {
   buscar(texto: string): void {
     this.textoBusqueda = texto;
     this.aplicarBusqueda();
+  }
+
+  get puedeExportar(): boolean {
+    return !!this.reporte && this.reporte.vendedores.length > 0;
+  }
+
+  /** Descarga el reporte completo del servidor (no el filtrado por el buscador local). */
+  exportarPdf(): void {
+    if (!this.reporte || this.reporte.vendedores.length === 0) {
+      return;
+    }
+    const filtros: string[] = [];
+    if (this.vendedor) {
+      const v = this.vendedores.find(x => x.codigo === this.vendedor);
+      filtros.push(`Vendedor: ${v ? `${v.codigo} · ${v.nombre}` : this.vendedor}`);
+    }
+    if (this.ruta) {
+      const r = this.rutas.find(x => x.codigo === this.ruta);
+      filtros.push(`Ruta: ${r ? r.descripcion : this.ruta}`);
+    }
+    if (this.cliente) {
+      filtros.push(`Cliente: ${this.cliente}`);
+    }
+    generarPdfReporteClientes(this.reporte, filtros.join(' | ')).save(`clientes-por-vendedor-${this.reporte.mes}.pdf`);
   }
 
   alternarDetalle(tabla: DatatableComponent, fila: ClienteMes): void {

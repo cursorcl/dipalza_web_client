@@ -12,10 +12,11 @@
     <div class="section-body">
         <div class="encabezado-dashboard mb-3">
             <h3 class="m-b-0 titulo-mes">{{ mesTexto }}</h3>
-            <div class="selector-mes">
+            <div class="controles d-flex flex-wrap gap-2 align-items-center">
                 <label for="dashboardMes" class="visually-hidden">Mes</label>
-                <input id="dashboardMes" name="mes" type="month" class="form-control" [max]="mesMaximo"
+                <input id="dashboardMes" name="mes" type="month" class="form-control selector-mes" [max]="mesMaximo"
                     [(ngModel)]="mes" (ngModelChange)="alCambiarMes()">
+                <button type="button" class="btn btn-primary" [disabled]="cargando" (click)="cargar()">Actualizar</button>
             </div>
         </div>
 
@@ -30,7 +31,6 @@
         <div class="card tarjeta-principal mb-3">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                 <div class="tarjeta-titulo">Vendido vs meta</div>
-                <a routerLink="/metas" class="enlace-metas">Ver metas <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
             <div class="cifra-principal">
                 <span class="vendido">{{ formatearPesos(d.vendido) }}</span>
@@ -67,6 +67,76 @@
                 </div>
             </div>
         </div>
+        }
+
+        @if (errorMetas) {
+        <div class="alert alert-danger mt-3" role="alert">{{ errorMetas }}</div>
+        }
+        @if (tablero) {
+        <div id="graficoVendedores" class="card tarjeta-grafico mt-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h6 class="tarjeta-grafico-titulo mb-0">Metas por vendedor</h6>
+                @if (tablero.vendedores.length) {
+                <small class="text-muted">Haga clic en las barras de un vendedor para ver sus gráficos.</small>
+                }
+            </div>
+            @if (tablero.vendedores.length === 0) {
+            <p class="text-center my-4 mb-0">No hay vendedores con meta o ventas en este mes.</p>
+            } @else if (configVendedores) {
+            <div class="contenedor-grafico">
+                <canvas baseChart [data]="configVendedores.data" [options]="configVendedores.options" [type]="'bar'"
+                    [plugins]="configVendedores.plugins ?? []"
+                    aria-label="Meta y vendido de cada vendedor, con su avance y cantidad de ventas" role="img"></canvas>
+            </div>
+            }
+        </div>
+
+        <div class="encabezado-graficos mt-3">
+            <h4 class="m-b-0 titulo-graficos" aria-live="polite">{{ nombreSeleccionado }}</h4>
+            <div class="d-flex gap-2 align-items-center">
+                <label for="dashboardVendedor" class="visually-hidden">Vendedor de los gráficos</label>
+                <select id="dashboardVendedor" class="form-select selector-vendedor" [ngModel]="claveSeleccionada"
+                    (ngModelChange)="alElegirVendedor($event)">
+                    <option value="">Todo el equipo</option>
+                    @for (f of tablero.vendedores; track clave(f)) {
+                    <option [value]="clave(f)">{{ f.nombre ?? f.codigo }}</option>
+                    }
+                </select>
+                @if (seleccionado) {
+                <button id="verTodos" type="button" class="btn btn-outline-secondary text-nowrap" (click)="verEquipo()">Ver todos</button>
+                }
+            </div>
+        </div>
+        @if (errorGraficos) {
+        <div class="alert alert-danger mt-2" role="alert">{{ errorGraficos }}</div>
+        }
+        @if (cargandoGraficos && !tableroGraficos) {
+        <p class="text-center my-4" role="status">Cargando vendedor…</p>
+        }
+        @if (configDiario && configMensual) {
+        <div class="row g-3 mt-0">
+            <div class="col-lg-6">
+                <div class="card tarjeta-grafico">
+                    <h6 class="tarjeta-grafico-titulo">Ventas del mes por día</h6>
+                    <div class="contenedor-grafico">
+                        <canvas baseChart [data]="configDiario.data" [options]="configDiario.options" [type]="'bar'"
+                            [attr.aria-label]="'Ventas diarias y acumulado del mes de ' + nombreSeleccionado"
+                            role="img"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card tarjeta-grafico">
+                    <h6 class="tarjeta-grafico-titulo">Últimos 12 meses</h6>
+                    <div class="contenedor-grafico">
+                        <canvas baseChart [data]="configMensual.data" [options]="configMensual.options" [type]="'bar'"
+                            [attr.aria-label]="'Ventas y meta de los últimos 12 meses de ' + nombreSeleccionado"
+                            role="img"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        }
         }
     </div>
 </section>

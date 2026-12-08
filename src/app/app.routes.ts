@@ -45,12 +45,8 @@ export const APP_ROUTE: Route[] = [
                 loadComponent: () =>
                     import('./listas-precio/listas-precio.component').then((m) => m.ListasPrecioComponent)
             },
-            {
-                path: 'metas',
-                canActivate: [AdminGuard],
-                loadComponent: () =>
-                    import('./metas/metas.component').then((m) => m.MetasComponent)
-            },
+            // La pantalla de Metas quedó dentro del dashboard; la dirección antigua lleva ahí.
+            { path: 'metas', redirectTo: 'dashboard', pathMatch: 'full' },
             {
                 path: 'rutas-conduccion',
                 canActivate: [AdminGuard],

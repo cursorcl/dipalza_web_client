@@ -1,3 +1,10 @@
+# [1.37.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.36.0...v1.37.0) (2026-12-09)
+
+
+### Features
+
+* reporte de clientes por vendedor ([#67](https://github.com/cursorcl/dipalza_web_client/issues/67)) ([b00d631](https://github.com/cursorcl/dipalza_web_client/commit/b00d6317359f8ba9ed815a03d5b013e99f4499e8))
+
 # [1.36.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.35.0...v1.36.0) (2026-12-08)
 
 

@@ -11,12 +11,21 @@ import { colorForVendedor } from './vendor-color';
 import { COLOR_CLIENTE } from './capa-clientes';
 import { URL_COMUNAS } from './territorio.service';
 import { WSPositionService } from './ws-position.service';
+import { CLAVE_VISTA_MAPA } from './vista-mapa';
+import { MAPA_CONFIG } from './mapa.config';
 
 describe('MapaComponent', () => {
   let component: MapaComponent;
   let fixture: ComponentFixture<MapaComponent>;
 
+  // Con una vista guardada el mapa no pide el territorio al arrancar; así los tests que no tratan de la
+  // vista inicial parten igual que antes (centro y zoom por defecto) y sin peticiones extra.
+  const vistaPorDefecto = JSON.stringify({ lat: MAPA_CONFIG.defaultCenter.lat, lng: MAPA_CONFIG.defaultCenter.lng, zoom: MAPA_CONFIG.defaultZoom });
+
+  afterEach(() => localStorage.removeItem(CLAVE_VISTA_MAPA));
+
   beforeEach(async () => {
+    localStorage.setItem(CLAVE_VISTA_MAPA, vistaPorDefecto);
     await TestBed.configureTestingModule({
       imports: [MapaComponent],
       providers: [provideHttpClient(), provideHttpClientTesting()]
@@ -1529,6 +1538,71 @@ describe('MapaComponent', () => {
       boton.click();
       fixture.detectChanges();
       expect(boton.getAttribute('aria-pressed')).toBe('true');
+    });
+  });
+
+  describe('vista inicial', () => {
+    const geo = {
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature', properties: { comuna: 'Papudo' },
+        geometry: { type: 'Polygon', coordinates: [[[-71.5, -32.6], [-71.3, -32.6], [-71.3, -32.4], [-71.5, -32.4], [-71.5, -32.6]]] },
+      }],
+    };
+    const territorio = {
+      comunas: [{ comuna: 'Papudo', clientes: 121, reparto: [{ codigoVendedor: '002', clientes: 121, rutas: [] }] }],
+      sinComuna: { clientes: 0, ciudades: [] },
+    };
+    const crear = () => {
+      const otro = TestBed.createComponent(MapaComponent);
+      otro.detectChanges();
+      return otro.componentInstance as any;
+    };
+
+    it('primeraVez_sinVistaGuardada_encuadraElTerritorioYLoGuarda', () => {
+      localStorage.removeItem(CLAVE_VISTA_MAPA);
+      const httpMock = TestBed.inject(HttpTestingController);
+      const nuevo = crear();
+
+      httpMock.expectOne(URL_COMUNAS).flush(geo);
+      httpMock.expectOne(`${environment.apiUrl}/territorio`).flush(territorio);
+
+      const centro: L.LatLng = nuevo.map.getCenter();
+      expect(centro.lat).toBeCloseTo(-32.5, 1);
+      expect(centro.lng).toBeCloseTo(-71.4, 1);
+      expect(nuevo.territorioVisible()).toBeFalse();
+      const guardada = JSON.parse(localStorage.getItem(CLAVE_VISTA_MAPA)!);
+      expect(guardada.lat).toBeCloseTo(-32.5, 1);
+      expect(guardada.zoom).toBe(nuevo.map.getZoom());
+    });
+
+    it('conVistaGuardada_parteDondeQuedoYNoPideElTerritorio', () => {
+      localStorage.setItem(CLAVE_VISTA_MAPA, JSON.stringify({ lat: -33.05, lng: -71.6, zoom: 13 }));
+      const httpMock = TestBed.inject(HttpTestingController);
+      const nuevo = crear();
+
+      const centro: L.LatLng = nuevo.map.getCenter();
+      expect(centro.lat).toBeCloseTo(-33.05, 5);
+      expect(centro.lng).toBeCloseTo(-71.6, 5);
+      expect(nuevo.map.getZoom()).toBe(13);
+      httpMock.expectNone(`${environment.apiUrl}/territorio`);
+    });
+
+    it('alMoverElMapa_guardaCentroYZoom', () => {
+      (component as any).map.setView([-32.8, -71.2], 12);
+
+      expect(JSON.parse(localStorage.getItem(CLAVE_VISTA_MAPA)!)).toEqual({ lat: -32.8, lng: -71.2, zoom: 12 });
+    });
+
+    it('lasPosicionesIniciales_noMuevenElMapa', () => {
+      const httpMock = TestBed.inject(HttpTestingController);
+      httpMock.expectOne(`${environment.apiUrl}/posicion`).flush([
+        { vendedorId: '001', vendedorCodigo: '0', vendedorNombre: 'Juan Perez', latitud: -34.0, longitud: -71.0, fechaHora: new Date().toISOString() },
+      ]);
+
+      const centro: L.LatLng = (component as any).map.getCenter();
+      expect(centro.lat).toBeCloseTo(MAPA_CONFIG.defaultCenter.lat, 5);
+      expect(centro.lng).toBeCloseTo(MAPA_CONFIG.defaultCenter.lng, 5);
     });
   });
 });

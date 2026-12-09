@@ -1,3 +1,10 @@
+# [1.38.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.37.0...v1.38.0) (2026-12-09)
+
+
+### Features
+
+* el mapa parte encuadrando el territorio y luego en la última vista ([#68](https://github.com/cursorcl/dipalza_web_client/issues/68)) ([6004154](https://github.com/cursorcl/dipalza_web_client/commit/600415406523a33211a9b676a12c791e09004841))
+
 # [1.37.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.36.0...v1.37.0) (2026-12-09)
 
 

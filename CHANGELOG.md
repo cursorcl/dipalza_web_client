@@ -1,3 +1,10 @@
+## [1.38.1](https://github.com/cursorcl/dipalza_web_client/compare/v1.38.0...v1.38.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* el proxy de desarrollo ya no desvía al servidor el archivo de la pantalla de login ([#69](https://github.com/cursorcl/dipalza_web_client/issues/69)) ([35a271e](https://github.com/cursorcl/dipalza_web_client/commit/35a271e6e5e67c6fcfbc0b09b1a4d5ce6aa7d9a7))
+
 # [1.38.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.37.0...v1.38.0) (2026-12-09)
 
 

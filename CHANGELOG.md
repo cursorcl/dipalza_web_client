@@ -1,3 +1,10 @@
+# [1.39.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.38.1...v1.39.0) (2026-12-12)
+
+
+### Features
+
+* cargar productos y fotos en la balanza desde Gestionar Productos ([#70](https://github.com/cursorcl/dipalza_web_client/issues/70)) ([8edd9b4](https://github.com/cursorcl/dipalza_web_client/commit/8edd9b41ca2018312bb62510a794e3ad73fe3b39))
+
 ## [1.38.1](https://github.com/cursorcl/dipalza_web_client/compare/v1.38.0...v1.38.1) (2026-12-10)
 
 

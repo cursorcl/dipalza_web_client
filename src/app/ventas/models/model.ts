@@ -209,6 +209,34 @@ export interface ProductoElegibleNumerado {
     nombreProducto: string;
     stock: number;
     piezas: number;
+    /** sha256 de su foto, o null si no tiene. */
+    fotoSha256: string | null;
+}
+
+/** Diferencia entre los productos numerados y lo que tiene la balanza. */
+export interface CambioBalanza {
+    articulo: string;
+    nombre: string;
+    tipo: 'AGREGAR' | 'QUITAR' | 'NOMBRE' | 'FOTO';
+}
+
+export type EstadoCarga = 'SOLICITADA' | 'ENTREGADA' | 'CARGADA' | 'ERROR' | 'VENCIDA' | 'SIN_CONFIRMACION';
+
+export interface UltimaCarga {
+    id: number;
+    estado: EstadoCarga;
+    solicitadoPor: string;
+    solicitadoEn: string;
+    terminadoEn: string | null;
+    error: string | null;
+}
+
+export interface PendientesBalanza {
+    cambios: CambioBalanza[];
+    noCargables: { articulo: string; nombre: string; motivo: string }[];
+    ultimaCarga: UltimaCarga | null;
+    /** Identifica esta lista de cambios; se devuelve al solicitar la carga. */
+    huella: string;
 }
 
 /** Venta aún no facturada que impide quitar un producto de la lista de numerados. */

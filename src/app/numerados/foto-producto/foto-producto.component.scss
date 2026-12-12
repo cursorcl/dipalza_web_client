@@ -1,0 +1,17 @@
+// El alto se limita en la imagen: si se limita el recortador, una foto vertical queda cortada.
+.recortador ::ng-deep {
+  img.ngx-ic-source-image {
+    max-height: 34vh !important; // el recortador trae su propio max-height, más específico
+  }
+
+  // Arrastrar dentro del recuadro mueve la foto; las esquinas siguen cambiando el tamaño del recuadro.
+  .ngx-ic-cropper,
+  .ngx-ic-move {
+    pointer-events: none;
+  }
+
+  .ngx-ic-resize,
+  .ngx-ic-resize-bar {
+    pointer-events: auto;
+  }
+}

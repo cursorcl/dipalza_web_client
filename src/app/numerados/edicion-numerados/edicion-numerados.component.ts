@@ -5,6 +5,7 @@ import { NgbActiveModal, NgbTypeahead } from '@ng-bootstrap/ng-bootstrap';
 import { Observable, OperatorFunction, debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { Numerado, NumeradoPayload, Producto } from 'app/ventas/models/model';
 import { VentasService } from 'app/ventas/ventas.service';
+import { compararCodigos } from '../orden-codigo';
 
 interface NumeradoForm {
   producto: Producto | string | null;
@@ -63,7 +64,8 @@ export class EdicionNumeradosComponent implements OnInit {
 
     this.ventasService.obtainProductos().subscribe({
       next: (productos) => {
-        this.productos = productos.filter(p => p.numbered === true);
+        this.productos = productos.filter(p => p.numbered === true)
+          .sort((a, b) => compararCodigos(a.articulo, b.articulo));
         this.preseleccionarProducto();
         if (!this.esEdicion && this.form.get('producto')?.value) {
           // Producto ya viene preseleccionado (se abrió el modal desde la ficha de un

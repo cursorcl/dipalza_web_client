@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { NgbActiveModal } from '@ng-bootstrap/ng-bootstrap';
+import { NgbActiveModal, NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap';
 import { environment } from 'environments/environment';
 import Swal, { SweetAlertOptions, SweetAlertResult } from 'sweetalert2';
 
@@ -17,7 +17,8 @@ describe('GestionProductosNumeradosComponent', () => {
     codigoProducto: 'ART001',
     nombreProducto: 'Queso',
     stock: 50,
-    piezas: 3
+    piezas: 3,
+    fotoSha256: null
   };
 
   const base = `${environment.apiUrl}/numerados/productos-elegibles`;
@@ -33,8 +34,12 @@ describe('GestionProductosNumeradosComponent', () => {
     return fixture.whenStable();
   };
 
-  const refrescoListas = () => {
-    httpMock.expectOne(base).flush([]);
+  const urlPendientes = `${environment.apiUrl}/balanza/balanza01/pendientes`;
+  const alDia = { cambios: [], noCargables: [], ultimaCarga: null, huella: 'h' };
+
+  const refrescoListas = (filas: ProductoElegibleNumerado[] = []) => {
+    httpMock.expectOne(base).flush(filas);
+    httpMock.expectOne(urlPendientes).flush(alDia);
     httpMock.expectOne(`${environment.apiUrl}/productos`).flush([]);
   };
 
@@ -52,6 +57,7 @@ describe('GestionProductosNumeradosComponent', () => {
 
     httpMock.expectOne(`${environment.apiUrl}/numerados/productos-elegibles`).flush([productoElegible]);
     httpMock.expectOne(`${environment.apiUrl}/productos`).flush([]);
+    httpMock.expectOne(urlPendientes).flush(alDia);
   });
 
   afterEach(() => {
@@ -76,8 +82,7 @@ describe('GestionProductosNumeradosComponent', () => {
     expect(req.request.method).toBe('PUT');
     req.flush(null);
 
-    httpMock.expectOne(`${environment.apiUrl}/numerados/productos-elegibles`).flush([productoElegible]);
-    httpMock.expectOne(`${environment.apiUrl}/productos`).flush([]);
+    refrescoListas([productoElegible]);
 
     expect(component.productoSeleccionado).toBeNull();
   });
@@ -191,5 +196,128 @@ describe('GestionProductosNumeradosComponent', () => {
 
     expect(component.error).toBe('No se puede quitar: hay 1 venta(s) pendiente(s) de facturar con este producto');
     expect(component.quitando).toBeNull();
+  });
+
+  describe('foto', () => {
+    const jpeg = new Blob(['foto'], { type: 'image/jpeg' });
+    const urlFoto = (articulo: string) => `${environment.apiUrl}/productos/${articulo}/foto`;
+    const conFoto = (sha: string): ProductoElegibleNumerado => ({ ...productoElegible, fotoSha256: sha });
+    const jamon = { articulo: 'ART002', descripcion: 'Jamón', numbered: false } as unknown as Producto;
+
+    /** El diálogo de recorte se cierra con la foto, o se descarta si es null. */
+    const dialogoDevuelve = (foto: Blob | null) =>
+      spyOn(TestBed.inject(NgbModal), 'open').and.returnValue({
+        componentInstance: {}, result: foto ? Promise.resolve(foto) : Promise.reject('cerrado')
+      } as unknown as NgbModalRef);
+
+    it('agregar sin foto no sube nada', () => {
+      component.productoSeleccionado = jamon;
+      component.agregarProducto();
+      httpMock.expectOne(`${base}/ART002`).flush(null);
+      refrescoListas();
+    });
+
+    it('agregar con foto la sube después de agregar el producto', async () => {
+      dialogoDevuelve(jpeg);
+      component.productoSeleccionado = jamon;
+      await component.elegirFotoNueva();
+
+      component.agregarProducto();
+      httpMock.expectNone(urlFoto('ART002'));
+      httpMock.expectOne(`${base}/ART002`).flush(null);
+      const subida = httpMock.expectOne(urlFoto('ART002'));
+      expect(subida.request.method).toBe('PUT');
+      expect(subida.request.body).toBe(jpeg);
+      subida.flush({ sha256: 'abc' });
+      refrescoListas();
+
+      expect(component.fotoNueva).toBeNull();
+      expect(component.error).toBe('');
+    });
+
+    it('si falla la subida, el producto queda agregado y se avisa', async () => {
+      dialogoDevuelve(jpeg);
+      component.productoSeleccionado = jamon;
+      await component.elegirFotoNueva();
+
+      component.agregarProducto();
+      httpMock.expectOne(`${base}/ART002`).flush(null);
+      httpMock.expectOne(urlFoto('ART002')).flush('x', { status: 500, statusText: 'Error' });
+      refrescoListas([{ ...productoElegible, codigoProducto: 'ART002' }]);
+
+      expect(component.error).toBe('El producto se agregó, pero no se pudo guardar la foto.');
+      expect(component.rows.map(r => r.codigoProducto)).toEqual(['ART002']);
+      expect(component.agregando).toBeFalse();
+    });
+
+    it('elegir otro producto descarta la foto preparada para el anterior', async () => {
+      dialogoDevuelve(jpeg);
+      component.productoSeleccionado = jamon;
+      await component.elegirFotoNueva();
+      component.buscadorControl.setValue('otro');
+      expect(component.fotoNueva).toBeNull();
+    });
+
+    it('cambiar la foto la sube y baja la miniatura solo una vez por versión', async () => {
+      dialogoDevuelve(jpeg);
+      await component.cambiarFoto(productoElegible);
+      httpMock.expectOne(r => r.method === 'PUT' && r.url === urlFoto('ART001')).flush({ sha256: 'abc' });
+      refrescoListas([conFoto('abc')]);
+      httpMock.expectOne(r => r.method === 'GET' && r.url === urlFoto('ART001')).flush(jpeg);
+      expect(component.miniaturas['ART001']).toMatch(/^blob:/);
+
+      await component.cambiarFoto(productoElegible);
+      httpMock.expectOne(r => r.method === 'PUT').flush({ sha256: 'abc' });
+      refrescoListas([conFoto('abc')]);
+      httpMock.expectNone(r => r.method === 'GET' && r.url === urlFoto('ART001'));
+    });
+
+    it('cerrar el recorte sin guardar no hace nada', async () => {
+      dialogoDevuelve(null);
+      await component.cambiarFoto(productoElegible);
+      httpMock.expectNone(urlFoto('ART001'));
+    });
+
+    it('quitar la foto pide confirmación, la borra y libera la miniatura', async () => {
+      component['actualizarMiniaturas']([conFoto('abc')]);
+      httpMock.expectOne(urlFoto('ART001')).flush(jpeg);
+      const liberar = spyOn(URL, 'revokeObjectURL').and.callThrough();
+      spyOn(Swal, 'fire').and.resolveTo({ isConfirmed: true } as SweetAlertResult);
+
+      await component.quitarFoto(conFoto('abc'));
+      httpMock.expectOne(r => r.method === 'DELETE' && r.url === urlFoto('ART001')).flush(null);
+      refrescoListas([productoElegible]);
+
+      expect(component.miniaturas['ART001']).toBeUndefined();
+      expect(liberar).toHaveBeenCalledTimes(1);
+    });
+
+    it('al cerrar libera las miniaturas', () => {
+      component['actualizarMiniaturas']([conFoto('abc')]);
+      httpMock.expectOne(urlFoto('ART001')).flush(jpeg);
+      const liberar = spyOn(URL, 'revokeObjectURL').and.callThrough();
+      fixture.destroy();
+      expect(liberar).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('muestra los productos ordenados por código aunque lleguen desordenados', async () => {
+    component.rows = ['740', '1234', '023', '45'].map(codigoProducto => ({ ...productoElegible, codigoProducto }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const codigos = Array.from(fixture.nativeElement.querySelectorAll('datatable-body-row') as NodeListOf<HTMLElement>)
+      .map(r => r.querySelectorAll('datatable-body-cell')[1].textContent!.trim());
+    expect(codigos).toEqual(['023', '45', '740', '1234']);
+  });
+
+  it('el buscador de productos para agregar sugiere por código', () => {
+    const producto = (articulo: string) => ({ articulo, descripcion: 'QUESO', numbered: false }) as unknown as Producto;
+    component.ngOnInit();
+    httpMock.expectOne(base).flush([]);
+    httpMock.expectOne(`${environment.apiUrl}/productos`).flush(['740', '1234', '023'].map(producto));
+
+    expect(component.productosDisponibles.map(p => p.articulo)).toEqual(['023', '740', '1234']);
   });
 });

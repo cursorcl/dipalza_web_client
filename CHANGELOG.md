@@ -1,3 +1,10 @@
+# [1.40.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.39.0...v1.40.0) (2026-12-12)
+
+
+### Features
+
+* mostrar el estado de la balanza en vez de pedir la carga a mano ([#71](https://github.com/cursorcl/dipalza_web_client/issues/71)) ([5aa2b0c](https://github.com/cursorcl/dipalza_web_client/commit/5aa2b0cda2486c0cbef6c69d4d4fe3cdc04f54ee))
+
 # [1.39.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.38.1...v1.39.0) (2026-12-12)
 
 

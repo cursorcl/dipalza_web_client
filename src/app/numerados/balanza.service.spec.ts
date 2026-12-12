@@ -21,11 +21,4 @@ describe('BalanzaService', () => {
     service.obtenerPendientes().subscribe();
     expect(httpMock.expectOne(`${environment.apiUrl}/balanza/balanza01/pendientes`).request.method).toBe('GET');
   });
-
-  it('solicita una carga con la huella de lo que vio el usuario', () => {
-    service.solicitarCarga('abc').subscribe();
-    const req = httpMock.expectOne(`${environment.apiUrl}/balanza/balanza01/cargas`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ huella: 'abc' });
-  });
 });

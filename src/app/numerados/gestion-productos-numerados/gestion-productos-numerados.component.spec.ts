@@ -35,7 +35,7 @@ describe('GestionProductosNumeradosComponent', () => {
   };
 
   const urlPendientes = `${environment.apiUrl}/balanza/balanza01/pendientes`;
-  const alDia = { cambios: [], noCargables: [], ultimaCarga: null, huella: 'h' };
+  const alDia = { cambios: [], noCargables: [], ultimaCarga: null, conectada: true, ultimaConsulta: null };
 
   const refrescoListas = (filas: ProductoElegibleNumerado[] = []) => {
     httpMock.expectOne(base).flush(filas);

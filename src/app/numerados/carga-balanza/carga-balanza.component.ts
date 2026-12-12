@@ -1,13 +1,11 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription, timer } from 'rxjs';
-import Swal from 'sweetalert2';
-import { CambioBalanza, PendientesBalanza, UltimaCarga } from 'app/ventas/models/model';
+import { PendientesBalanza } from 'app/ventas/models/model';
 import { BalanzaService } from '../balanza.service';
 
 const ESPERA_MS = 5000;
 
-/** Aviso de lo que falta cargar en la balanza, botón para pedir la carga y cómo terminó la última. */
+/** Estado de la balanza: al día, con cambios en camino o sin responder. Los cambios le llegan solos. */
 @Component({
   selector: 'app-carga-balanza',
   templateUrl: './carga-balanza.component.html'
@@ -15,9 +13,6 @@ const ESPERA_MS = 5000;
 export class CargaBalanzaComponent implements OnInit, OnDestroy {
   pendientes: PendientesBalanza | null = null;
   error = '';
-  aviso = '';
-  /** Desde que se abre la confirmación hasta que responde el servidor (evita doble envío). */
-  solicitando = false;
 
   private consulta?: Subscription;
   private espera?: Subscription;
@@ -32,33 +27,41 @@ export class CargaBalanzaComponent implements OnInit, OnDestroy {
     this.detener();
   }
 
-  get enCurso(): boolean {
-    const estado = this.pendientes?.ultimaCarga?.estado;
-    return estado === 'SOLICITADA' || estado === 'ENTREGADA';
-  }
-
   get resumen(): string {
     const n = this.pendientes?.cambios.length ?? 0;
-    return n === 0 ? 'La balanza está al día' : `${n} ${n === 1 ? 'cambio' : 'cambios'} sin cargar en la balanza`;
+    if (n === 0) {
+      return 'La balanza está al día';
+    }
+    const cambios = `${n} ${n === 1 ? 'cambio' : 'cambios'}`;
+    return this.enCamino ? `${cambios} en camino a la balanza` : `${cambios} ${n === 1 ? 'pendiente' : 'pendientes'}`;
   }
 
-  get ultimoResultado(): { texto: string; clase: string } | null {
+  get enCamino(): boolean {
+    return !!this.pendientes && this.pendientes.cambios.length > 0 && this.pendientes.conectada && !this.problema;
+  }
+
+  get actualizada(): string {
     const carga = this.pendientes?.ultimaCarga;
-    switch (carga?.estado) {
-      case 'CARGADA':
-        return { texto: this.cargadoEn(carga), clase: 'text-success' };
-      case 'ERROR':
-        return { texto: `No se pudo cargar: ${carga.error ?? 'error desconocido'}`, clase: 'text-danger' };
-      case 'VENCIDA':
-        return {
-          texto: 'La balanza no respondió. Revise que esté encendida y con red, y vuelva a intentarlo.',
-          clase: 'text-danger'
-        };
-      case 'SIN_CONFIRMACION':
-        return { texto: 'La balanza recibió la carga, pero no confirmó. Revise su pantalla.', clase: 'text-danger' };
-      default:
-        return null;
+    return carga?.estado === 'CARGADA' && carga.terminadoEn ? `Actualizada ${this.momento(carga.terminadoEn, 'a las')}` : '';
+  }
+
+  /** Por qué no están llegando los cambios. */
+  get problema(): string {
+    const p = this.pendientes;
+    if (!p) {
+      return '';
     }
+    if (!p.conectada) {
+      const desde = p.ultimaConsulta ? `no responde desde ${this.momento(p.ultimaConsulta, 'las')}` : 'no se ha conectado';
+      return `La balanza ${desde}. Revise que esté encendida y con red: se actualizará sola.`;
+    }
+    if (p.cambios.length > 0 && p.ultimaCarga?.estado === 'ERROR') {
+      return `No se pudo actualizar la balanza: ${p.ultimaCarga.error ?? 'error desconocido'}. Se volverá a intentar en 10 minutos.`;
+    }
+    if (p.cambios.length > 0 && p.ultimaCarga?.estado === 'SIN_CONFIRMACION') {
+      return 'La balanza recibió los cambios, pero no confirmó. Se volverá a intentar en 10 minutos.';
+    }
+    return '';
   }
 
   refrescar(): void {
@@ -76,39 +79,8 @@ export class CargaBalanzaComponent implements OnInit, OnDestroy {
     });
   }
 
-  cargar(): void {
-    if (!this.pendientes || this.solicitando || this.enCurso) {
-      return;
-    }
-    const { cambios, huella } = this.pendientes;
-    this.solicitando = true;
-    this.aviso = '';
-    Swal.fire({
-      title: 'Cargar en la balanza',
-      html: this.htmlConfirmacion(cambios),
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Cargar',
-      cancelButtonText: 'Cancelar'
-    }).then(r => r.isConfirmed ? this.solicitar(huella) : this.solicitando = false);
-  }
-
-  private solicitar(huella: string): void {
-    this.balanzaService.solicitarCarga(huella).subscribe({
-      next: () => {
-        this.solicitando = false;
-        this.refrescar();
-      },
-      error: (err: HttpErrorResponse) => {
-        this.solicitando = false;
-        this.aviso = err.error?.message ?? 'No se pudo solicitar la carga.';
-        this.refrescar();
-      }
-    });
-  }
-
   private seguirEsperando(): void {
-    if (this.enCurso) {
+    if (this.pendientes && this.pendientes.cambios.length > 0) {
       this.espera = timer(ESPERA_MS).subscribe(() => this.refrescar());
     }
   }
@@ -118,33 +90,13 @@ export class CargaBalanzaComponent implements OnInit, OnDestroy {
     this.espera?.unsubscribe();
   }
 
-  private htmlConfirmacion(cambios: CambioBalanza[]): string {
-    const grupos: [CambioBalanza['tipo'], string][] = [
-      ['AGREGAR', 'Se agregan'], ['QUITAR', 'Se quitan'], ['NOMBRE', 'Cambian de nombre'], ['FOTO', 'Cambian de foto']
-    ];
-    const listas = grupos.map(([tipo, titulo]) => {
-      const delTipo = cambios.filter(c => c.tipo === tipo);
-      const items = delTipo.map(c => `<li>${this.escapar(c.articulo)} - ${this.escapar(c.nombre)}</li>`).join('');
-      return delTipo.length ? `<p class="mb-1 text-start"><b>${titulo} (${delTipo.length})</b></p><ul class="text-start">${items}</ul>` : '';
-    }).join('');
-    return `<div style="max-height: 40vh; overflow-y: auto">${listas}</div>`
-      + '<p class="mt-2">La balanza no se podrá usar por unos 15 segundos. Avise a quien esté pesando.</p>';
-  }
-
-  private cargadoEn(carga: UltimaCarga): string {
-    if (!carga.terminadoEn) {
-      return 'Cargado';
-    }
-    const fecha = new Date(carga.terminadoEn);
+  /** "a las 15:04" si fue hoy; si no, "el 05-01-2026 a las 09:07". */
+  private momento(iso: string, hoy: 'a las' | 'las'): string {
+    const fecha = new Date(iso);
     const dos = (n: number) => String(n).padStart(2, '0');
     const hora = `${dos(fecha.getHours())}:${dos(fecha.getMinutes())}`;
     return fecha.toDateString() === new Date().toDateString()
-      ? `Cargado a las ${hora}`
-      : `Cargado el ${dos(fecha.getDate())}-${dos(fecha.getMonth() + 1)}-${fecha.getFullYear()} a las ${hora}`;
-  }
-
-  private escapar(texto: string | null | undefined): string {
-    return (texto ?? '').replace(/[&<>"']/g, c =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+      ? `${hoy} ${hora}`
+      : `el ${dos(fecha.getDate())}-${dos(fecha.getMonth() + 1)}-${fecha.getFullYear()} a las ${hora}`;
   }
 }

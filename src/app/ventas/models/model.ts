@@ -220,7 +220,7 @@ export interface CambioBalanza {
     tipo: 'AGREGAR' | 'QUITAR' | 'NOMBRE' | 'FOTO';
 }
 
-export type EstadoCarga = 'SOLICITADA' | 'ENTREGADA' | 'CARGADA' | 'ERROR' | 'VENCIDA' | 'SIN_CONFIRMACION';
+export type EstadoCarga = 'ENTREGADA' | 'CARGADA' | 'ERROR' | 'SIN_CONFIRMACION';
 
 export interface UltimaCarga {
     id: number;
@@ -235,8 +235,9 @@ export interface PendientesBalanza {
     cambios: CambioBalanza[];
     noCargables: { articulo: string; nombre: string; motivo: string }[];
     ultimaCarga: UltimaCarga | null;
-    /** Identifica esta lista de cambios; se devuelve al solicitar la carga. */
-    huella: string;
+    /** Si consultó en los últimos 3 minutos. Los cambios viajan solos en cada consulta. */
+    conectada: boolean;
+    ultimaConsulta: string | null;
 }
 
 /** Venta aún no facturada que impide quitar un producto de la lista de numerados. */

@@ -25,10 +25,36 @@
     </button>
   </div>
 
+  @if (productoSeleccionado) {
+    <div class="d-flex gap-2 align-items-center mb-3">
+      @if (fotoNuevaUrl) {
+        <img [src]="fotoNuevaUrl" alt="Foto del producto que va a agregar" width="92" height="50" class="rounded border" />
+        <button type="button" class="btn btn-outline-primary" [disabled]="agregando" (click)="elegirFotoNueva()">Cambiar foto</button>
+        <button type="button" class="btn btn-outline-secondary" [disabled]="agregando" (click)="descartarFotoNueva()">Quitar foto</button>
+      } @else {
+        <button type="button" class="btn btn-outline-primary" [disabled]="agregando" (click)="elegirFotoNueva()">Agregar foto (opcional)</button>
+      }
+    </div>
+  }
+
+  <app-carga-balanza></app-carga-balanza>
+
   <ngx-datatable class="material" [rows]="rows" [loadingIndicator]="loading"
     columnMode="force" [headerHeight]="50" [footerHeight]="50" rowHeight="auto" [limit]="7"
-    [scrollbarH]="scrollBarHorizontal" [reorderable]="reorderable">
-    <ngx-datatable-column [width]="150" name="Código" headerClass="align-center-header" prop="codigoProducto">
+    [scrollbarH]="scrollBarHorizontal" [reorderable]="reorderable" [sorts]="ordenInicial">
+    <ngx-datatable-column name="Foto" [width]="110" [sortable]="false" headerClass="align-center-header"
+      cellClass="align-center-cell">
+      <ng-template let-row="row" ngx-datatable-cell-template>
+        @if (miniaturas[row.codigoProducto]) {
+          <img [src]="miniaturas[row.codigoProducto]" [alt]="'Foto de ' + row.nombreProducto" width="92" height="50"
+            class="rounded border" />
+        } @else if (!row.fotoSha256) {
+          <span class="text-muted">Sin foto</span>
+        }
+      </ng-template>
+    </ngx-datatable-column>
+    <ngx-datatable-column [width]="110" name="Código" headerClass="align-center-header" prop="codigoProducto"
+      [comparator]="compararCodigos">
       <ng-template let-row="row" ngx-datatable-cell-template>
         <div>{{ row.codigoProducto }}</div>
       </ng-template>
@@ -50,9 +76,25 @@
         {{ row.stock }}
       </ng-template>
     </ngx-datatable-column>
-    <ngx-datatable-column name="" [width]="80" [sortable]="false" headerClass="align-center-header"
+    <ngx-datatable-column name="" [width]="150" [sortable]="false" headerClass="align-center-header"
       cellClass="align-center-cell">
       <ng-template let-row="row" ngx-datatable-cell-template>
+        <button type="button" class="msr-2 h-auto tblEditBtn"
+          [disabled]="guardandoFoto === row.codigoProducto"
+          [attr.aria-label]="(row.fotoSha256 ? 'Cambiar' : 'Agregar') + ' la foto de ' + row.nombreProducto"
+          [title]="row.fotoSha256 ? 'Cambiar la foto' : 'Agregar una foto'"
+          (click)="cambiarFoto(row)">
+          <i class="fas fa-camera" aria-hidden="true"></i>
+        </button>
+        @if (row.fotoSha256) {
+          <button type="button" class="msr-2 h-auto tblDelBtn"
+            [disabled]="guardandoFoto === row.codigoProducto"
+            [attr.aria-label]="'Quitar la foto de ' + row.nombreProducto"
+            title="Quitar la foto"
+            (click)="quitarFoto(row)">
+            <i class="fas fa-image" aria-hidden="true"></i>
+          </button>
+        }
         <button type="button" class="msr-2 h-auto tblDelBtn"
           [disabled]="quitando === row.codigoProducto"
           [attr.aria-label]="'Quitar ' + row.nombreProducto + ' de la lista de numerados'"

@@ -112,3 +112,36 @@ describe('VentasService -- quitar producto numerado', () => {
     req.flush(null);
   });
 });
+
+describe('VentasService -- foto de producto', () => {
+  let service: VentasService;
+  let httpMock: HttpTestingController;
+  const url = `${environment.apiUrl}/productos/023/foto`;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [HttpClientTestingModule], providers: [VentasService] });
+    service = TestBed.inject(VentasService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => httpMock.verify());
+
+  it('sube la foto como image/jpeg', () => {
+    const foto = new Blob(['x'], { type: 'image/jpeg' });
+    service.guardarFotoProducto('023', foto).subscribe(r => expect(r.sha256).toBe('abc'));
+    const req = httpMock.expectOne(url);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.headers.get('Content-Type')).toBe('image/jpeg');
+    expect(req.request.body).toBe(foto);
+    req.flush({ sha256: 'abc' });
+  });
+
+  it('obtiene la foto como Blob y la borra', () => {
+    service.obtainFotoProducto('023').subscribe();
+    const get = httpMock.expectOne(url);
+    expect(get.request.responseType).toBe('blob');
+    get.flush(new Blob());
+    service.borrarFotoProducto('023').subscribe();
+    expect(httpMock.expectOne(url).request.method).toBe('DELETE');
+  });
+});

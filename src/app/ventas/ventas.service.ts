@@ -154,4 +154,17 @@ export class VentasService {
     return this.httpClient.delete<void>(`${this.urlProductosElegibles}/${articulo}`,
       { params: { descontarStock: String(descontarStock) } });
   }
+
+  obtainFotoProducto(articulo: string): Observable<Blob> {
+    return this.httpClient.get(`${this.urlProductos}/${articulo}/foto`, { responseType: 'blob' });
+  }
+
+  guardarFotoProducto(articulo: string, foto: Blob): Observable<{ sha256: string }> {
+    return this.httpClient.put<{ sha256: string }>(`${this.urlProductos}/${articulo}/foto`, foto,
+      { headers: { 'Content-Type': 'image/jpeg' } });
+  }
+
+  borrarFotoProducto(articulo: string): Observable<void> {
+    return this.httpClient.delete<void>(`${this.urlProductos}/${articulo}/foto`);
+  }
 }

@@ -1,0 +1,46 @@
+<div class="modal-header">
+  <h5 class="modal-title">Foto{{ nombreProducto ? ' de ' + nombreProducto : ' del producto' }}</h5>
+  <button type="button" class="btn-close" aria-label="Cerrar" (click)="activeModal.dismiss()"></button>
+</div>
+
+<div class="modal-body">
+  @if (error) {
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+  }
+  <div class="form-group">
+    <label for="foto-archivo">Imagen (JPG o PNG)</label>
+    <input id="foto-archivo" type="file" class="form-control" accept="image/jpeg,image/png" (change)="elegirArchivo($event)" />
+  </div>
+  @if (archivo) {
+    <p class="mb-2">Arrastre la foto para ubicarla: lo que queda dentro del recuadro es lo que se verá en la balanza.</p>
+    <image-cropper class="recortador" [imageFile]="archivo" [maintainAspectRatio]="true" [aspectRatio]="proporcion"
+      [resizeToWidth]="ancho" [cropperMinWidth]="100" format="png" output="blob"
+      [allowMoveImage]="true" [(transform)]="transform" [containWithinAspectRatio]="true" backgroundColor="#fff"
+      (imageCropped)="recortar($event)" (loadImageFailed)="falloAlAbrir()"></image-cropper>
+
+    <div class="d-flex flex-wrap gap-3 align-items-end mt-3">
+      <div class="btn-group">
+        <button id="foto-girar-izquierda" type="button" class="btn btn-outline-secondary" title="Girar a la izquierda"
+          aria-label="Girar a la izquierda" (click)="girar(-1)"><i class="fas fa-undo" aria-hidden="true"></i></button>
+        <button id="foto-girar-derecha" type="button" class="btn btn-outline-secondary" title="Girar a la derecha"
+          aria-label="Girar a la derecha" (click)="girar(1)"><i class="fas fa-redo" aria-hidden="true"></i></button>
+      </div>
+      <div class="flex-grow-1">
+        <label for="foto-zoom" class="form-label mb-0">Tamaño: {{ (transform.scale ?? 1) * 100 | number: '1.0-0' }} %</label>
+        <input #zoom id="foto-zoom" type="range" class="form-range" min="0.3" max="3" step="0.05"
+          [value]="transform.scale" (input)="escalar(zoom.valueAsNumber)" />
+      </div>
+      <div class="flex-grow-1">
+        <label for="foto-angulo" class="form-label mb-0">Enderezar: {{ inclinacion }}°</label>
+        <input #angulo id="foto-angulo" type="range" class="form-range" min="-45" max="45" step="1"
+          [value]="inclinacion" (input)="inclinar(angulo.valueAsNumber)" />
+      </div>
+      <button type="button" class="btn btn-outline-secondary" (click)="restablecer()">Restablecer</button>
+    </div>
+  }
+</div>
+
+<div class="modal-footer">
+  <button type="button" class="btn btn-secondary" (click)="activeModal.dismiss()">Cancelar</button>
+  <button type="button" class="btn btn-primary" [disabled]="!recorte || guardando" (click)="guardar()">Usar esta foto</button>
+</div>

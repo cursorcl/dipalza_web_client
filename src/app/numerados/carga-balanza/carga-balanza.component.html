@@ -1,0 +1,36 @@
+<div class="border rounded p-3 mb-3" aria-live="polite">
+  @if (pendientes) {
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <div class="flex-grow-1">
+        <strong>{{ resumen }}</strong>
+        @if (enCurso) {
+          <div>
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            Esperando a la balanza…
+          </div>
+        } @else if (ultimoResultado) {
+          <div [class]="ultimoResultado.clase">{{ ultimoResultado.texto }}</div>
+        }
+      </div>
+      @if (pendientes.cambios.length > 0) {
+        <button type="button" class="btn btn-primary" [disabled]="enCurso || solicitando" (click)="cargar()">
+          Cargar en la balanza
+        </button>
+      }
+    </div>
+    @if (pendientes.noCargables.length > 0) {
+      <div class="mt-2">No se pueden cargar:</div>
+      <ul class="mb-0">
+        @for (p of pendientes.noCargables; track p.articulo) {
+          <li>{{ p.articulo }} - {{ p.nombre }}: {{ p.motivo }}</li>
+        }
+      </ul>
+    }
+  }
+  @if (aviso) {
+    <div class="text-danger">{{ aviso }}</div>
+  }
+  @if (error) {
+    <div class="text-danger">{{ error }}</div>
+  }
+</div>

@@ -41,7 +41,7 @@ export class EdicionNumeradosComponent implements OnInit {
   constructor(public activeModal: NgbActiveModal, private ventasService: VentasService) {
     this.form = new FormGroup({
       producto: new FormControl<Producto | string | null>(null, [Validators.required, productoSeleccionadoValidator]),
-      numero: new FormControl<number | null>(null, [Validators.required, Validators.min(1)]),
+      numero: new FormControl<number | null>(null, [Validators.required, Validators.min(0)]),
       peso: new FormControl<number | null>(null, [Validators.required, Validators.min(0.001)])
     });
   }
@@ -120,24 +120,16 @@ export class EdicionNumeradosComponent implements OnInit {
       numeroControl?.setValue(null);
       return;
     }
-    this.ventasService.obtainNumerados(producto.articulo).subscribe({
-      next: (numerados) => {
-        numeroControl?.setValue(this.calcularSiguienteNumero(numerados));
+    // Misma regla que la balanza: el mayor número usado alguna vez más uno (las vendidas también cuentan).
+    this.ventasService.obtainSiguienteNumero(producto.articulo).subscribe({
+      next: (numero) => {
+        numeroControl?.setValue(numero);
       },
       error: () => {
         numeroControl?.setValue(null);
         this.error = 'No se pudo calcular el número disponible para este producto.';
       }
     });
-  }
-
-  private calcularSiguienteNumero(numerados: Numerado[]): number {
-    const usados = new Set(numerados.map(n => n.numero));
-    let candidato = 1;
-    while (usados.has(candidato)) {
-      candidato++;
-    }
-    return candidato;
   }
 
   /**

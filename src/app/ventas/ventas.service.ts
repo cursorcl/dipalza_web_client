@@ -15,6 +15,7 @@ export class VentasService {
   private urlVentaDetalle = `${environment.apiUrl}/ventadetalle`;
   private urlFacturar = `${environment.apiUrl}/facturacion`;
   private urlNumeradosByProdcut = `${environment.apiUrl}/numerados/byProduct`;
+  private urlSiguienteNumero = `${environment.apiUrl}/numerados/siguiente-numero`;
   private urlNumeradosResumen = `${environment.apiUrl}/numerados/resumen`;
   private urlNumerados = `${environment.apiUrl}/numerados`;
   private urlProductos = `${environment.apiUrl}/productos`;
@@ -115,6 +116,12 @@ export class VentasService {
     const params = new HttpParams().set('codigoProducto', codigoProducto);
     const url = `${this.urlNumeradosByProdcut}`;
     return this.httpClient.get<Numerado[]>(url, { params });
+  }
+
+  /** Número que sigue para una pieza nueva del producto: el mismo que el server le manda a la balanza. */
+  obtainSiguienteNumero(codigoProducto: string): Observable<number> {
+    const params = new HttpParams().set('codigoProducto', codigoProducto);
+    return this.httpClient.get<number>(this.urlSiguienteNumero, { params });
   }
 
   obtainNumeradosResumen(): Observable<NumeradoResumen[]> {

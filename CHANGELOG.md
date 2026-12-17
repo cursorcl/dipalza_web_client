@@ -1,3 +1,10 @@
+# [1.41.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.40.0...v1.41.0) (2026-12-17)
+
+
+### Features
+
+* sugerir el número de un numerado nuevo igual que la balanza ([#72](https://github.com/cursorcl/dipalza_web_client/issues/72)) ([7c828ec](https://github.com/cursorcl/dipalza_web_client/commit/7c828ec27f88a66fb166d52a9a107eb3edffc834))
+
 # [1.40.0](https://github.com/cursorcl/dipalza_web_client/compare/v1.39.0...v1.40.0) (2026-12-12)
 
 

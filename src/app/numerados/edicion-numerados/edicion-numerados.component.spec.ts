@@ -80,12 +80,35 @@ describe('EdicionNumeradosComponent', () => {
     expect(submitSpy).toHaveBeenCalled();
   });
 
+  it('sugiere el número que entrega el server (el mismo de la balanza), aunque haya números bajos vendidos', () => {
+    fixture.detectChanges();
+    httpMock.expectOne(`${environment.apiUrl}/productos`).flush([producto]);
+
+    // Piezas 1 a 20 con la 1 a la 7 vendidas: el server responde 21, no 1.
+    component.form.get('producto')?.setValue(producto);
+    const req = httpMock.expectOne(r => r.url.endsWith('/numerados/siguiente-numero'));
+    expect(req.request.params.get('codigoProducto')).toBe('ART001');
+    req.flush(21);
+
+    expect(component.form.get('numero')?.value).toBe(21);
+  });
+
+  it('acepta el número 0, igual que la balanza (que parte en 000)', () => {
+    fixture.detectChanges();
+    httpMock.expectOne(`${environment.apiUrl}/productos`).flush([producto]);
+
+    component.form.get('producto')?.setValue(producto);
+    httpMock.expectOne(r => r.url.endsWith('/numerados/siguiente-numero')).flush(0);
+
+    expect(component.form.get('numero')?.valid).toBeTrue();
+  });
+
   it('tras un alta exitosa, no cierra el diálogo y prepara el siguiente numerado del mismo producto', () => {
     fixture.detectChanges();
     httpMock.expectOne(`${environment.apiUrl}/productos`).flush([producto]);
 
     component.form.get('producto')?.setValue(producto);
-    httpMock.expectOne(req => req.url.endsWith('/numerados/byProduct')).flush([]);
+    httpMock.expectOne(req => req.url.endsWith('/numerados/siguiente-numero')).flush(1);
     expect(component.form.get('numero')?.value).toBe(1);
 
     component.form.get('peso')?.setValue(2.5);
@@ -96,8 +119,7 @@ describe('EdicionNumeradosComponent', () => {
     expect(postReq.request.method).toBe('POST');
     postReq.flush({ id: 1, codigoProducto: 'ART001', numero: 1, peso: 2.5, estado: 'D' });
 
-    httpMock.expectOne(req => req.url.endsWith('/numerados/byProduct'))
-      .flush([{ id: 1, codigoProducto: 'ART001', nombreProducto: 'Queso', numero: 1, peso: 2.5, estado: 'D', creadoEn: '', actualizadoEn: '' }]);
+    httpMock.expectOne(req => req.url.endsWith('/numerados/siguiente-numero')).flush(2);
 
     expect(closeSpy).not.toHaveBeenCalled();
     expect(component.guardadosCount).toBe(1);
@@ -110,7 +132,7 @@ describe('EdicionNumeradosComponent', () => {
     httpMock.expectOne(`${environment.apiUrl}/productos`).flush([producto]);
 
     component.form.get('producto')?.setValue(producto);
-    httpMock.expectOne(req => req.url.endsWith('/numerados/byProduct')).flush([]);
+    httpMock.expectOne(req => req.url.endsWith('/numerados/siguiente-numero')).flush(1);
 
     component.form.get('peso')?.setValue(2.5);
     const focusSpy = spyOn(component.numeroInputRef!.nativeElement, 'focus');
@@ -119,7 +141,7 @@ describe('EdicionNumeradosComponent', () => {
     component.submit();
     httpMock.expectOne(`${environment.apiUrl}/numerados`)
       .flush({ id: 1, codigoProducto: 'ART001', numero: 1, peso: 2.5, estado: 'D' });
-    httpMock.expectOne(req => req.url.endsWith('/numerados/byProduct')).flush([]);
+    httpMock.expectOne(req => req.url.endsWith('/numerados/siguiente-numero')).flush(2);
 
     tick();
 
